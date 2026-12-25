@@ -2,8 +2,8 @@
 
 ## Document status
 
-- **Proposed:** REST endpoint inventory.
-- **Not implemented:** No endpoint exists.
+- **Implemented:** Authentication endpoints and the roadmap endpoints listed as implemented below.
+- **Proposed:** The learning, practice, assessment, coding, AI and analytics endpoint inventory.
 - **Response convention:** Use JSON and one centralized error format.
 
 ## 1. Conventions
@@ -37,7 +37,7 @@ Pagination query: `page`, `pageSize`, `sortBy`, `sortDirection`, optional filter
 
 ## 2. Authentication
 
-Temporary local development access is controlled by `AUTH_REQUIRED=false` in the backend and `VITE_AUTH_REQUIRED=false` in the frontend. Existing student feature APIs should use `requireStudentAccess`; that middleware allows unauthenticated access only while the backend flag is false. Admin operations must continue to use `requireRole("ADMIN")`. There are currently no learning or admin APIs implemented.
+Temporary local development access is controlled by `AUTH_REQUIRED=false` in the backend and `VITE_AUTH_REQUIRED=false` in the frontend. Roadmap content is non-sensitive and publicly readable. Student progress always requires a real authenticated session, and admin operations use `requireRole("ADMIN")` regardless of the login-free setting.
 
 The provider-independent demo authentication contract is:
 
@@ -69,11 +69,15 @@ Error codes include `UNAUTHORIZED`, `FORBIDDEN`, `VALIDATION_ERROR`, `EMAIL_EXIS
 
 | Method | Path | Purpose | Auth / Role | Parameters | Database entities |
 |---|---|---|---|---|---|
-| GET | `/api/v1/roadmap` | Return known hierarchy and own progress | Student | Optional root or branch | roadmap_nodes, progress |
-| GET | `/api/v1/roadmap/nodes/:nodeId` | Return node detail | Student | Valid node ID | roadmap_nodes, prerequisites |
-| POST | `/api/v1/roadmap/nodes/:nodeId/start` | Record that the student started a node | Student | Node ID | student_roadmap_progress |
-| POST | `/api/v1/roadmap/nodes/:nodeId/complete` | Record completion after server rules pass | Student | Node ID | progress, topics, lessons |
-| GET | `/api/v1/roadmap/progress` | Return own roadmap progress summary | Student | None | student_roadmap_progress |
+| GET | `/api/roadmap` | Return the published roadmap tree without private student data | Public, read-only | None | roadmap_nodes |
+| GET | `/api/roadmap/progress` | Return the authenticated student's own roadmap progress | Student session required | None | roadmap_progress |
+| POST | `/api/roadmap/nodes/:nodeId/progress` | Record an explicit start of a published topic | Student session and CSRF required | UUID node ID, `{ "status": "IN_PROGRESS" }` | roadmap_nodes, roadmap_progress |
+| GET | `/api/admin/roadmap/nodes` | List published and unpublished roadmap items | Admin session required | None | roadmap_nodes |
+| POST | `/api/admin/roadmap/nodes` | Add a branch, domain, company or topic under a valid parent | Admin session and CSRF required | Parent UUID, type, slug, title; optional description, order and publication state | roadmap_nodes |
+| PATCH | `/api/admin/roadmap/nodes/:nodeId` | Edit title, description, order or publication state | Admin session and CSRF required | UUID node ID and at least one editable field | roadmap_nodes |
+| DELETE | `/api/admin/roadmap/nodes/:nodeId` | Unpublish a roadmap item without deleting its record | Admin session and CSRF required | UUID node ID | roadmap_nodes |
+
+The supplied roadmap inventory is maintained in `Backend/src/data/roadmapInventory.json`; synchronize it into PostgreSQL with `pnpm --filter backend run db:seed-roadmap` after migrations. Only labels included in that file are seeded. Its expected counts and missing-label counts are returned as public inventory metadata. No unprovided topic, company assessment label, lesson, AI response, completion state or student progress is fabricated. The progress start API records only explicit `IN_PROGRESS` actions; completion is not exposed until real learning activity and server-side completion rules exist. Admin creation accepts future topics and subtopics; slugs must be unique under their parent, and unpublished records remain hidden from the student tree.
 
 ## 5. Learning domains, topics and lessons
 

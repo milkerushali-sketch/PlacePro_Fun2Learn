@@ -22,6 +22,12 @@ const environmentSchema = z.object({
   PLACEPRO_AUTH_LOGIN_PATH: z.string().default("/api/auth/login"),
   PLACEPRO_AUTH_ME_PATH: z.string().default("/api/auth/me"),
   PLACEPRO_AUTH_LOGOUT_PATH: z.string().default("/api/auth/logout"),
+  // Centralized Google Gemini AI configuration (backend-only — never exposed to frontend)
+  GEMINI_API_KEY: z.string().trim().optional().transform((value) => value || undefined),
+  GEMINI_MODEL: z.string().trim().optional().transform((value) => value || undefined),
+  GEMINI_TIMEOUT_MS: z.coerce.number().int().min(3000).max(60000).default(25000),
+  GEMINI_MAX_RETRIES: z.coerce.number().int().min(0).max(3).default(2),
+  AI_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).max(120).default(20),
 });
 
 const parsed = environmentSchema.safeParse(process.env);

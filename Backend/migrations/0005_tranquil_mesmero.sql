@@ -1,0 +1,2 @@
+ALTER TABLE "roadmap_nodes" DROP CONSTRAINT "roadmap_nodes_slug_unique";--> statement-breakpoint
+CREATE UNIQUE INDEX "roadmap_nodes_parent_slug_unique" ON "roadmap_nodes" USING btree ("parent_id","slug");

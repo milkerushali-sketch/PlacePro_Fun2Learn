@@ -1,0 +1,325 @@
+{
+  "topics": [
+    {
+      "slug": "agile-project-management",
+      "title": "Agile & Project Management",
+      "overview": "Learn practical ways to plan a small project, share work clearly, and adapt when requirements change.",
+      "objectives": [
+        "Describe a project goal and the result it should produce.",
+        "Break a project into small tasks with owners and checkpoints.",
+        "Use short feedback cycles to improve a team's work."
+      ],
+      "sortOrder": 0,
+      "lessons": [
+        {
+          "slug": "plan-a-small-project",
+          "title": "Plan a Small Project",
+          "sortOrder": 0,
+          "content": {
+            "sections": [
+              {
+                "heading": "Start with the outcome",
+                "paragraphs": [
+                  "A project plan is a shared map, not a promise that nothing will change. Write down who the work is for, what result they need, and how the team will recognize that result.",
+                  "Then divide the work into small tasks. Each task should have one clear owner, a useful finish condition, and any known dependency."
+                ]
+              },
+              {
+                "heading": "Make progress visible",
+                "paragraphs": [
+                  "Choose a simple board with To do, In progress, and Done. Keep work-in-progress small so the team can finish tasks instead of starting too many at once.",
+                  "Add a short checkpoint to notice blockers early. A checkpoint is for coordination, not for blaming people when estimates change."
+                ]
+              }
+            ],
+            "practicalExample": "For a campus event registration page, tasks might be: agree on required fields, sketch the form, implement validation, test on a phone, and publish. The phone test depends on a working form, so the order is visible to everyone.",
+            "scenario": "Your team has one week to prepare a club showcase. Two tasks are unclear, and one teammate is waiting for event details.",
+            "keyTakeaways": [
+              "Describe the user and the project outcome before listing tasks.",
+              "Give each task an owner and a clear completion condition.",
+              "Make dependencies and blockers visible early."
+            ],
+            "reflectionPrompt": "Think of a college project you have worked on. What was one task that would have benefited from a clearer owner or finish condition?",
+            "activity": {
+              "prompt": "The event details are not final, but the team can prepare the page layout. What is the most useful next step?",
+              "options": [
+                { "id": "a", "label": "Wait until every detail is final before starting any work." },
+                { "id": "b", "label": "Agree on the known layout, record the missing details as a dependency, and assign a follow-up." },
+                { "id": "c", "label": "Publish a page with guessed details so the team can meet the date." }
+              ]
+            }
+          },
+          "evaluation": {
+            "correctOptionId": "b",
+            "feedbackByOption": {
+              "a": "That avoids rework, but it blocks work that can safely begin. Separate known tasks from unresolved dependencies.",
+              "b": "Good choice. The team can make progress on known work while tracking the missing details and who will resolve them.",
+              "c": "Guessing can mislead attendees. Keep unconfirmed details visible and wait for confirmation before publishing them."
+            }
+          }
+        },
+        {
+          "slug": "work-in-short-cycles",
+          "title": "Work in Short Cycles",
+          "sortOrder": 1,
+          "content": {
+            "sections": [
+              {
+                "heading": "Build, review, adjust",
+                "paragraphs": [
+                  "Agile work uses short cycles to learn from feedback. A team selects a manageable goal, completes a small piece, reviews the result, and adjusts its next plan.",
+                  "A daily check-in can answer: what moved forward, what is next, and what is blocked? Keep it brief and take detailed problem-solving to a smaller follow-up conversation."
+                ]
+              },
+              {
+                "heading": "Treat change as information",
+                "paragraphs": [
+                  "When a request changes, clarify its value, urgency, and effect on existing work. The team can then agree what to add, delay, or remove.",
+                  "A review looks at the work with its users or stakeholders. A retrospective looks at how the team worked and identifies one small improvement for the next cycle."
+                ]
+              }
+            ],
+            "practicalExample": "A student team first shares a clickable prototype with classmates. Their feedback shows that the instructions are confusing, so the team improves the instructions before adding optional styling.",
+            "scenario": "Halfway through a group assignment, a stakeholder asks for a new feature. The team has already committed to a small set of tasks for this week.",
+            "keyTakeaways": [
+              "Deliver a small, reviewable result before expanding scope.",
+              "Use feedback to choose the next useful change.",
+              "Make trade-offs explicit when new work arrives."
+            ],
+            "reflectionPrompt": "What is one small feedback check you could add to your next group assignment?",
+            "activity": {
+              "prompt": "How should the team respond to the new feature request?",
+              "options": [
+                { "id": "a", "label": "Clarify its value and urgency, then agree which current task changes if it is added." },
+                { "id": "b", "label": "Add it immediately without changing the existing plan." },
+                { "id": "c", "label": "Reject every change because the team already made a plan." }
+              ]
+            }
+          },
+          "evaluation": {
+            "correctOptionId": "a",
+            "feedbackByOption": {
+              "a": "Good choice. The team evaluates the request and makes its impact on scope visible before committing.",
+              "b": "Adding work without adjusting scope can create an unrealistic commitment. Discuss the trade-off first.",
+              "c": "Plans help teams coordinate, but they should respond to useful information. Evaluate the request rather than rejecting it automatically."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "slug": "career-development-soft-skills",
+      "title": "Career Development & Soft Skills",
+      "overview": "Practice setting useful career goals and communicating clearly with classmates, teammates, and interviewers.",
+      "objectives": [
+        "Turn a broad career goal into a specific practice plan.",
+        "Use clear, respectful communication in common team situations.",
+        "Ask for and apply actionable feedback."
+      ],
+      "sortOrder": 1,
+      "lessons": [
+        {
+          "slug": "turn-goals-into-practice",
+          "title": "Turn Goals into Practice",
+          "sortOrder": 0,
+          "content": {
+            "sections": [
+              {
+                "heading": "Make the next step specific",
+                "paragraphs": [
+                  "A career goal is easier to act on when it names a skill, a practice action, and a time to review progress. Keep the goal realistic for your current schedule.",
+                  "For example, replace “be better at interviews” with “practice two project explanations this week and ask a peer for one piece of feedback.”"
+                ]
+              },
+              {
+                "heading": "Build evidence as you learn",
+                "paragraphs": [
+                  "Keep examples of work you can discuss: a project decision, a challenge you handled, or a skill you practiced. Describe your own contribution accurately and credit collaborators.",
+                  "Review the plan regularly. If a practice task is not helping, adjust the method instead of treating the change as failure."
+                ]
+              }
+            ],
+            "practicalExample": "A student interested in software roles can choose one small project feature, write down the decision they made, and rehearse a concise explanation of the result.",
+            "scenario": "You want to improve your interview confidence, but “practice more” has not led to a routine.",
+            "keyTakeaways": [
+              "Translate broad goals into observable actions.",
+              "Use examples that accurately represent your contribution.",
+              "Review and adjust your practice plan."
+            ],
+            "reflectionPrompt": "Write one career skill you want to strengthen and a small action you can try this week. This reflection stays on your device.",
+            "activity": {
+              "prompt": "Which goal is easiest to review and act on?",
+              "options": [
+                { "id": "a", "label": "Become an excellent communicator soon." },
+                { "id": "b", "label": "This week, rehearse a two-minute project explanation twice and ask a peer whether the result is clear." },
+                { "id": "c", "label": "Wait until an interview is scheduled before practicing." }
+              ]
+            }
+          },
+          "evaluation": {
+            "correctOptionId": "b",
+            "feedbackByOption": {
+              "a": "The intention is positive, but the timing and evidence are unclear. Add a practice action and a way to review it.",
+              "b": "Good choice. It names a practice action, a time period, and useful feedback.",
+              "c": "Waiting can make practice feel rushed. Small, regular practice helps you notice what to improve."
+            }
+          }
+        },
+        {
+          "slug": "communicate-and-use-feedback",
+          "title": "Communicate and Use Feedback",
+          "sortOrder": 1,
+          "content": {
+            "sections": [
+              {
+                "heading": "Make updates easy to understand",
+                "paragraphs": [
+                  "A useful update states the context, the work completed, the next step, and any help needed. Be concise, but include enough detail for teammates to act.",
+                  "When there is a disagreement, describe the shared goal and the specific concern. Ask a question before assuming why someone chose a different approach."
+                ]
+              },
+              {
+                "heading": "Turn feedback into an action",
+                "paragraphs": [
+                  "Ask for feedback on a specific part of your work. Listen, check that you understood, and choose one change to try.",
+                  "When giving feedback, describe an observable action and its effect, then suggest a next step. Avoid labeling someone's personality or making assumptions about intent."
+                ]
+              }
+            ],
+            "practicalExample": "Instead of “the report is confusing,” say “I could not find the result in the first section; could we add a short summary near the beginning?”",
+            "scenario": "A teammate's draft is missing a section needed for the group presentation, and the deadline is tomorrow.",
+            "keyTakeaways": [
+              "Share context, progress, next step, and blockers.",
+              "Give feedback about observable work, not a person's character.",
+              "Ask clarifying questions and agree on a concrete action."
+            ],
+            "reflectionPrompt": "Recall a time feedback helped you improve. What made the feedback actionable?",
+            "activity": {
+              "prompt": "Which response is most constructive?",
+              "options": [
+                { "id": "a", "label": "Tell the teammate they are careless and should redo the draft." },
+                { "id": "b", "label": "Explain which section is missing, how it affects the presentation, and ask when they can add it." },
+                { "id": "c", "label": "Quietly rewrite the teammate's work without discussing it." }
+              ]
+            }
+          },
+          "evaluation": {
+            "correctOptionId": "b",
+            "feedbackByOption": {
+              "a": "Personal labels do not explain the needed change and can damage collaboration. Describe the specific gap instead.",
+              "b": "Good choice. It identifies the work, its impact, and a practical next step while inviting coordination.",
+              "c": "Taking over without discussion hides the issue and may create confusion about ownership. Coordinate directly."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "slug": "leadership-mentoring",
+      "title": "Leadership & Mentoring",
+      "overview": "Build practical teamwork habits for coordinating a group and supporting another learner without taking over their work.",
+      "objectives": [
+        "Help a team agree on a shared goal, roles, and checkpoints.",
+        "Handle disagreement by listening and clarifying the decision.",
+        "Use questions and specific feedback when mentoring a peer."
+      ],
+      "sortOrder": 2,
+      "lessons": [
+        {
+          "slug": "lead-a-team-project",
+          "title": "Lead a Team Project",
+          "sortOrder": 0,
+          "content": {
+            "sections": [
+              {
+                "heading": "Create shared clarity",
+                "paragraphs": [
+                  "Leadership in a student project is a set of actions, not a title. Help the group agree on its goal, what each person owns, and how decisions will be made.",
+                  "Invite quieter teammates to contribute, summarize the options, and record decisions so the team can move forward together."
+                ]
+              },
+              {
+                "heading": "Respond to a blocker",
+                "paragraphs": [
+                  "When work is blocked, ask what is needed and what can proceed safely. Reassign work only after checking capacity and agreement.",
+                  "If the team disagrees, return to the shared goal and compare options against agreed needs such as time, quality, and user impact."
+                ]
+              }
+            ],
+            "practicalExample": "For a class presentation, one student coordinates the outline, another gathers evidence, and another checks slides. The team agrees on a short review before presenting.",
+            "scenario": "A teammate has fallen behind because they are unsure how to begin their assigned task.",
+            "keyTakeaways": [
+              "Agree on the goal, ownership, and decision process.",
+              "Listen for blockers before changing someone's assignment.",
+              "Use shared criteria to work through disagreement."
+            ],
+            "reflectionPrompt": "What is one question a team lead could ask before reassigning a task?",
+            "activity": {
+              "prompt": "What is the best first response to the teammate who is blocked?",
+              "options": [
+                { "id": "a", "label": "Ask what is unclear, agree on a small first step, and check whether support is needed." },
+                { "id": "b", "label": "Take the task away immediately so the team can move faster." },
+                { "id": "c", "label": "Wait until the deadline to see whether the teammate solves it." }
+              ]
+            }
+          },
+          "evaluation": {
+            "correctOptionId": "a",
+            "feedbackByOption": {
+              "a": "Good choice. It clarifies the blocker, supports ownership, and creates a manageable next action.",
+              "b": "Taking over may solve the immediate task but removes the chance to clarify or support the teammate. Check the blocker first.",
+              "c": "Waiting leaves a known risk unresolved. A short check-in can help the team act earlier."
+            }
+          }
+        },
+        {
+          "slug": "mentor-through-questions",
+          "title": "Mentor Through Questions",
+          "sortOrder": 1,
+          "content": {
+            "sections": [
+              {
+                "heading": "Support learning, not dependence",
+                "paragraphs": [
+                  "A mentor helps another person think through a challenge. Start by asking what they have tried and what outcome they want, then listen before suggesting an approach.",
+                  "Offer a small example or resource, explain your reasoning, and leave the learner room to choose their next step."
+                ]
+              },
+              {
+                "heading": "Keep support respectful",
+                "paragraphs": [
+                  "Give specific feedback about the work and ask permission before offering detailed advice. Respect boundaries and do not promise outcomes you cannot control.",
+                  "If you do not know the answer, say so and help the learner find a reliable next step or someone with relevant experience."
+                ]
+              }
+            ],
+            "practicalExample": "A classmate is unsure how to debug a program. Rather than rewriting it, ask what they expected, what happened, and which smallest case could help them inspect the behavior.",
+            "scenario": "A peer asks you to complete a task for them because they are struggling with the first step.",
+            "keyTakeaways": [
+              "Ask and listen before advising.",
+              "Offer a small, useful next step while preserving the learner's ownership.",
+              "Be clear about your limits and respect personal boundaries."
+            ],
+            "reflectionPrompt": "What question helps you understand what kind of support another learner wants?",
+            "activity": {
+              "prompt": "Which response best supports the peer's learning?",
+              "options": [
+                { "id": "a", "label": "Complete the task for them so they can submit it." },
+                { "id": "b", "label": "Ask which part is difficult, then work through one example together." },
+                { "id": "c", "label": "Tell them they should already know how to do it." }
+              ]
+            }
+          },
+          "evaluation": {
+            "correctOptionId": "b",
+            "feedbackByOption": {
+              "a": "Doing the task removes the learner's chance to practice and may cross academic boundaries. Work through an example instead.",
+              "b": "Good choice. It identifies the need and gives the learner a supported way to practice.",
+              "c": "Judgment does not clarify the difficulty. Ask what is challenging and offer a respectful next step."
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

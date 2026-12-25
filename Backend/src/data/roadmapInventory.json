@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "root": {
+    "slug": "your-career-journey",
+    "title": "Your Career Journey",
+    "type": "ROOT",
+    "sortOrder": 0,
+    "children": [
+      {
+        "slug": "learning-domains",
+        "title": "Learning Domains",
+        "type": "BRANCH",
+        "sortOrder": 0,
+        "children": [
+          {
+            "slug": "personality",
+            "legacySlugs": ["personality-development"],
+            "title": "Personality",
+            "type": "DOMAIN",
+            "sortOrder": 0,
+            "expectedSkillCount": 3,
+            "children": [
+              { "slug": "agile-project-management", "title": "Agile & Project Management", "type": "TOPIC", "sortOrder": 0, "children": [] },
+              { "slug": "career-development-soft-skills", "title": "Career Development & Soft Skills", "type": "TOPIC", "sortOrder": 1, "children": [] },
+              { "slug": "leadership-mentoring", "title": "Leadership & Mentoring", "type": "TOPIC", "sortOrder": 2, "children": [] }
+            ]
+          },
+          {
+            "slug": "aptitude",
+            "title": "Aptitude",
+            "type": "DOMAIN",
+            "sortOrder": 1,
+            "expectedSkillCount": 25,
+            "children": [
+              { "slug": "algebra", "title": "Algebra", "type": "TOPIC", "sortOrder": 0, "children": [] },
+              { "slug": "assertion-reason", "title": "Assertion & Reason", "type": "TOPIC", "sortOrder": 1, "children": [] },
+              { "slug": "average", "title": "Average", "type": "TOPIC", "sortOrder": 2, "children": [] },
+              { "slug": "blood-relations-family", "title": "Blood Relations & Family", "type": "TOPIC", "sortOrder": 3, "children": [] },
+              { "slug": "calendar-clock-problems", "title": "Calendar & Clock Problems", "type": "TOPIC", "sortOrder": 4, "children": [] },
+              { "slug": "coding-decoding", "title": "Coding & Decoding", "type": "TOPIC", "sortOrder": 5, "children": [] },
+              { "slug": "dice-cube-problems", "title": "Dice & Cube Problems", "type": "TOPIC", "sortOrder": 6, "children": [] },
+              { "slug": "logical-reasoning", "title": "Logical Reasoning", "type": "TOPIC", "sortOrder": 7, "children": [] }
+            ]
+          },
+          {
+            "slug": "programming-mcq",
+            "legacySlugs": ["programming-mcq-practice"],
+            "title": "Programming (MCQ)",
+            "type": "DOMAIN",
+            "sortOrder": 2,
+            "expectedSkillCount": 40,
+            "children": [
+              { "slug": "api-design-rest-best-practices", "title": "API Design & REST Best Practices", "type": "TOPIC", "sortOrder": 0, "children": [] },
+              { "slug": "api-gateway-service-mesh", "title": "API Gateway & Service Mesh", "type": "TOPIC", "sortOrder": 1, "children": [] },
+              { "slug": "aws-services-cloud-architecture", "title": "AWS Services & Cloud Architecture", "type": "TOPIC", "sortOrder": 2, "children": [] },
+              { "slug": "blockchain-basics", "title": "Blockchain Basics", "type": "TOPIC", "sortOrder": 3, "children": [] },
+              { "slug": "data-engineering-fundamentals", "title": "Data Engineering Fundamentals", "type": "TOPIC", "sortOrder": 4, "children": [] },
+              { "slug": "data-science-data-processing", "title": "Data Science – Data Processing", "type": "TOPIC", "sortOrder": 5, "children": [] },
+              { "slug": "devops-ci-cd-pipelines", "title": "DevOps – CI/CD Pipelines", "type": "TOPIC", "sortOrder": 6, "children": [] },
+              { "slug": "devops-infrastructure-as-code", "title": "DevOps – Infrastructure as Code", "type": "TOPIC", "sortOrder": 7, "children": [] },
+              { "slug": "distributed-systems-concepts", "title": "Distributed Systems – Concepts", "type": "TOPIC", "sortOrder": 8, "children": [] }
+            ]
+          },
+          {
+            "slug": "programming-coding",
+            "legacySlugs": ["programming-coding-practice"],
+            "title": "Programming (Coding)",
+            "type": "DOMAIN",
+            "sortOrder": 3,
+            "expectedSkillCount": 29,
+            "children": [
+              { "slug": "arrays-basics-searching", "title": "Arrays – Basics & Searching", "type": "TOPIC", "sortOrder": 0, "children": [] },
+              { "slug": "arrays-sorting-advanced-operations", "title": "Arrays – Sorting & Advanced Operations", "type": "TOPIC", "sortOrder": 1, "children": [] },
+              { "slug": "backtracking-recursion", "title": "Backtracking & Recursion", "type": "TOPIC", "sortOrder": 2, "children": [] },
+              { "slug": "binary-search-variants", "title": "Binary Search & Variants", "type": "TOPIC", "sortOrder": 3, "children": [] },
+              { "slug": "bit-manipulation-tricks", "title": "Bit Manipulation & Tricks", "type": "TOPIC", "sortOrder": 4, "children": [] },
+              { "slug": "divide-conquer", "title": "Divide & Conquer", "type": "TOPIC", "sortOrder": 5, "children": [] },
+              { "slug": "dynamic-programming-advanced-patterns", "title": "Dynamic Programming – Advanced Patterns", "type": "TOPIC", "sortOrder": 6, "children": [] },
+              { "slug": "dynamic-programming-fundamentals", "title": "Dynamic Programming – Fundamentals", "type": "TOPIC", "sortOrder": 7, "children": [] },
+              { "slug": "geometry-problems", "title": "Geometry Problems", "type": "TOPIC", "sortOrder": 8, "children": [] },
+              { "slug": "graphs-shortest-path-advanced", "title": "Graphs – Shortest Path & Advanced", "type": "TOPIC", "sortOrder": 9, "children": [] },
+              { "slug": "graphs-traversal-connectivity", "title": "Graphs – Traversal & Connectivity", "type": "TOPIC", "sortOrder": 10, "children": [] },
+              { "slug": "greedy-algorithms", "title": "Greedy Algorithms", "type": "TOPIC", "sortOrder": 11, "children": [] },
+              { "slug": "hash-tables-design-optimization", "title": "Hash Tables – Design & Optimization", "type": "TOPIC", "sortOrder": 12, "children": [] },
+              { "slug": "heaps-priority-queues", "title": "Heaps & Priority Queues", "type": "TOPIC", "sortOrder": 13, "children": [] },
+              { "slug": "linked-lists-advanced-problems", "title": "Linked Lists – Advanced Problems", "type": "TOPIC", "sortOrder": 14, "children": [] },
+              { "slug": "linked-lists-basics-manipulation", "title": "Linked Lists – Basics & Manipulation", "type": "TOPIC", "sortOrder": 15, "children": [] },
+              { "slug": "math-number-theory", "title": "Math & Number Theory", "type": "TOPIC", "sortOrder": 16, "children": [] },
+              { "slug": "matrix-problems", "title": "Matrix Problems", "type": "TOPIC", "sortOrder": 17, "children": [] },
+              { "slug": "searching-selection-algorithms", "title": "Searching & Selection Algorithms", "type": "TOPIC", "sortOrder": 18, "children": [] },
+              { "slug": "segment-tree-fenwick-tree", "title": "Segment Tree & Fenwick Tree", "type": "TOPIC", "sortOrder": 19, "children": [] },
+              { "slug": "sliding-window-two-pointers", "title": "Sliding Window & Two Pointers", "type": "TOPIC", "sortOrder": 20, "children": [] },
+              { "slug": "sorting-algorithms-deep-dive", "title": "Sorting Algorithms Deep Dive", "type": "TOPIC", "sortOrder": 21, "children": [] },
+              { "slug": "stacks-queues-implementation-applications", "title": "Stacks & Queues – Implementation & Applications", "type": "TOPIC", "sortOrder": 22, "children": [] },
+              { "slug": "strings-advanced-algorithms", "title": "Strings – Advanced Algorithms", "type": "TOPIC", "sortOrder": 23, "children": [] },
+              { "slug": "strings-manipulation-patterns", "title": "Strings – Manipulation & Patterns", "type": "TOPIC", "sortOrder": 24, "children": [] }
+            ]
+          },
+          {
+            "slug": "assessment-interview",
+            "legacySlugs": ["assessment-interview-preparation"],
+            "title": "Assessment / Interview",
+            "type": "DOMAIN",
+            "sortOrder": 4,
+            "inventoryStatus": "not_supplied",
+            "children": [
+              {
+                "slug": "ai-mock-interview",
+                "title": "AI Mock Interview",
+                "type": "TOPIC",
+                "sortOrder": 0,
+                "expectedSkillCount": 7,
+                "inventoryStatus": "incomplete",
+                "children": []
+              }
+            ]
+          },
+          {
+            "slug": "communication",
+            "legacySlugs": ["communication-skills"],
+            "title": "Communication",
+            "type": "DOMAIN",
+            "sortOrder": 5,
+            "expectedSkillCount": 10,
+            "children": [
+              { "slug": "grammar-vocabulary", "title": "Grammar & Vocabulary", "type": "TOPIC", "sortOrder": 0, "children": [] },
+              { "slug": "listening-corporate-meetings", "title": "Listening: Corporate Meetings", "type": "TOPIC", "sortOrder": 1, "children": [] },
+              { "slug": "listening-lectures-seminars", "title": "Listening: Lectures & Seminars", "type": "TOPIC", "sortOrder": 2, "children": [] },
+              { "slug": "reading-academic-critical", "title": "Reading: Academic & Critical", "type": "TOPIC", "sortOrder": 3, "children": [] },
+              { "slug": "reading-business-corporate", "title": "Reading: Business & Corporate", "type": "TOPIC", "sortOrder": 4, "children": [] },
+              { "slug": "reading-technical-documentation", "title": "Reading: Technical Documentation", "type": "TOPIC", "sortOrder": 5, "children": [] },
+              { "slug": "speaking-impromptu-situational", "title": "Speaking: Impromptu & Situational", "type": "TOPIC", "sortOrder": 6, "children": [] },
+              { "slug": "speaking-presentation-delivery", "title": "Speaking: Presentation & Delivery", "type": "TOPIC", "sortOrder": 7, "children": [] }
+            ]
+          }
+        ]
+      },
+      {
+        "slug": "target-companies",
+        "title": "Target Companies",
+        "type": "BRANCH",
+        "sortOrder": 1,
+        "children": [
+          { "slug": "infosys", "title": "Infosys", "type": "COMPANY", "sortOrder": 0, "assessmentInventoryStatus": "not_supplied", "children": [] },
+          { "slug": "capgemini", "title": "Capgemini", "type": "COMPANY", "sortOrder": 1, "assessmentInventoryStatus": "not_supplied", "children": [] },
+          { "slug": "hcltech", "title": "HCLTech", "type": "COMPANY", "sortOrder": 2, "assessmentInventoryStatus": "not_supplied", "children": [] },
+          { "slug": "cognizant", "title": "Cognizant", "type": "COMPANY", "sortOrder": 3, "assessmentInventoryStatus": "not_supplied", "children": [] },
+          { "slug": "wipro", "title": "Wipro", "type": "COMPANY", "sortOrder": 4, "assessmentInventoryStatus": "not_supplied", "children": [] },
+          { "slug": "deloitte", "title": "Deloitte", "type": "COMPANY", "sortOrder": 5, "assessmentInventoryStatus": "not_supplied", "children": [] },
+          { "slug": "accenture", "title": "Accenture", "type": "COMPANY", "sortOrder": 6, "assessmentInventoryStatus": "not_supplied", "children": [] },
+          { "slug": "ibm", "title": "IBM", "type": "COMPANY", "sortOrder": 7, "assessmentInventoryStatus": "not_supplied", "children": [] },
+          { "slug": "tcs", "title": "Tata Consultancy Services", "type": "COMPANY", "sortOrder": 8, "assessmentInventoryStatus": "not_supplied", "children": [] }
+        ]
+      }
+    ]
+  }
+}

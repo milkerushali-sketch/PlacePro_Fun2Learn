@@ -115,6 +115,28 @@ test("GET /api/auth/me rejects unauthenticated requests", async (t) => {
   assert.equal(body.error.code, "UNAUTHORIZED");
 });
 
+test("roadmap progress and roadmap administration remain protected in login-free mode", async (t) => {
+  const server = app.listen(0);
+  await new Promise((resolve) => server.once("listening", resolve));
+  t.after(() => server.close());
+
+  const address = server.address();
+  const progressResponse = await fetch(`http://127.0.0.1:${address.port}/api/roadmap/progress`);
+  const adminResponse = await fetch(`http://127.0.0.1:${address.port}/api/admin/roadmap/nodes`);
+  const progressWriteResponse = await fetch(`http://127.0.0.1:${address.port}/api/roadmap/nodes/00000000-0000-4000-8000-000000000000/progress`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status: "IN_PROGRESS" }),
+  });
+
+  assert.equal(progressResponse.status, 401);
+  assert.equal((await progressResponse.json()).error.code, "UNAUTHORIZED");
+  assert.equal(adminResponse.status, 401);
+  assert.equal((await adminResponse.json()).error.code, "UNAUTHORIZED");
+  assert.equal(progressWriteResponse.status, 401);
+  assert.equal((await progressWriteResponse.json()).error.code, "UNAUTHORIZED");
+});
+
 test("state-changing auth routes require CSRF", async (t) => {
   const server = app.listen(0);
   await new Promise((resolve) => server.once("listening", resolve));

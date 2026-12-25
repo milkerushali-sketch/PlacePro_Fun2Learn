@@ -11,6 +11,7 @@ const pageNames = {
   "/": "Overview",
   "/roadmap": "Learning Roadmap",
   "/practice": "Practice & Learn",
+  "/assessments": "Assessments",
   "/companies": "Company Preparation",
   "/coding": "Coding Practice",
   "/ai": "AI Assistant",
@@ -29,6 +30,10 @@ export default function Header({ onMenuClick }) {
   useEffect(() => {
     setPanel(null);
   }, [location.pathname]);
+
+  function togglePanel(name) {
+    setPanel((current) => (current === name ? null : name));
+  }
 
   useEffect(() => {
     const closeOnEscape = (event) => {
@@ -84,7 +89,7 @@ export default function Header({ onMenuClick }) {
           aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
           onClick={toggleTheme}
         >
-          <Icon name="theme" />
+          <Icon name={theme === "light" ? "moon" : "sun"} />
         </button>
 
         {panel === "notifications" && (

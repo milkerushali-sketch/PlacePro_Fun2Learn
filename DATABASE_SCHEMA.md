@@ -2,12 +2,13 @@
 
 ## Document status
 
-- **Implemented foundation:** Users, student profiles and PostgreSQL sessions.
-- **Migration generated:** `0000_striped_reavers.sql` and `0001_absurd_earthquake.sql`.
-- **Connection unverified:** PostgreSQL credentials were unavailable during this stage.
+- **Implemented foundation:** Users, student profiles, PostgreSQL sessions, roadmap hierarchy and student roadmap progress.
+- **Migrations generated:** `0000_striped_reavers.sql` through `0005_tranquil_mesmero.sql`.
+- **Roadmap migrations:** Add the taxonomy/progress schema and scope slug uniqueness to each parent.
+- **Roadmap inventory:** `Backend/src/data/roadmapInventory.json` is the structured source for supplied labels and count metadata; run `pnpm --filter backend run db:seed-roadmap` to synchronize those labels into PostgreSQL.
 - **Proposed:** Remaining learning and assessment entities.
 - **Pending dependency:** Roadmap PDF topic hierarchy and AI provider.
-- **Not implemented:** No database objects exist.
+- **Not implemented:** Lesson content and server-side completion rules are not present.
 
 ## 1. Identity and authorization
 
@@ -102,13 +103,11 @@ Purpose: Hierarchical roadmap and content navigation.
 
 - `id`: UUID, primary key.
 - `parent_id`: nullable foreign key to `roadmap_nodes`.
-- `node_type`: root, branch, domain or topic.
+- `node_type`: `ROOT`, `BRANCH`, `DOMAIN`, `COMPANY` or `TOPIC`.
 - `title`, `slug`, `description`.
-- `sort_order`.
-- `prerequisite_mode`: all or any.
-- `is_active`, `created_at`, `updated_at`.
+- `sort_order`, `is_published`, `created_at`, `updated_at`.
 
-Indexes: `(parent_id, sort_order)`, unique `(parent_id, slug)`.
+Constraints/indexes: unique `(parent_id, slug)`; `(parent_id, sort_order)` and `(node_type, is_published)` indexes. Slugs may be reused under different parents. The same hierarchy represents the root, branches, domains, companies and future topics; no duplicate category tables are introduced.
 
 ### `roadmap_node_prerequisites`
 
@@ -141,11 +140,16 @@ Indexes: `(parent_id, sort_order)`, unique `(parent_id, slug)`.
 - `id`, `student_profile_id`, `lesson_id`, `status`, `progress_percent`, `last_position`, `completed_at`.
 - Unique `(student_profile_id, lesson_id)`.
 
-### `student_roadmap_progress`
+### `roadmap_progress` (implemented)
 
-- `student_profile_id`, `roadmap_node_id`, `status`, `progress_percent`, `unlocked_at`, `completed_at`.
-- Composite primary key.
-- Status is derived or recorded through one controlled service.
+- `id`: UUID, primary key.
+- `student_profile_id`: foreign key to the authenticated student's profile.
+- `roadmap_node_id`: foreign key to a roadmap node.
+- `status`: `IN_PROGRESS` or `COMPLETED`.
+- `started_at`, nullable `completed_at`, `updated_at`.
+- Unique `(student_profile_id, roadmap_node_id)` and index `(student_profile_id, status)`.
+
+The current API permits an authenticated student to start a published topic only; it does not mark completion because no learning activity or completion rules exist yet. Progress reads are scoped exclusively to the session's student profile.
 
 ### `achievement_definitions`
 

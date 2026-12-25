@@ -7,6 +7,16 @@ import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { requestLogger } from "./middleware/requestLogger.js";
 import { loadSession } from "./middleware/auth.js";
 import authRoutes from "./routes/authRoutes.js";
+import roadmapRoutes from "./routes/roadmapRoutes.js";
+import adminRoadmapRoutes from "./routes/adminRoadmapRoutes.js";
+import practiceRoutes from "./routes/practiceRoutes.js";
+import aiRoutes from "./routes/aiRoutes.js";
+import assessmentRoutes from "./routes/assessmentRoutes.js";
+import adminQuestionRoutes from "./routes/adminQuestionRoutes.js";
+import chatRoutes from "./routes/chatRoutes.js";
+import codingRoutes from "./routes/codingRoutes.js";
+import interviewRoutes from "./routes/interviewRoutes.js";
+import analyticsRoutes from "./routes/analyticsRoutes.js";
 
 export const app = express();
 
@@ -38,6 +48,16 @@ app.use(loadSession);
 
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/roadmap", roadmapRoutes);
+app.use("/api/admin/roadmap", adminRoadmapRoutes);
+app.use("/api/practice", practiceRoutes);
+app.use("/api/ai", aiRoutes);
+app.use("/api/assessments", assessmentRoutes);
+app.use("/api/admin/questions", adminQuestionRoutes);
+app.use("/api/chat", chatRoutes);
+app.use("/api/coding", codingRoutes);
+app.use("/api/interviews", interviewRoutes);
+app.use("/api/analytics", analyticsRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

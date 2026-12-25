@@ -5,6 +5,7 @@ const navigation = [
   { label: "Overview", to: "/", icon: "overview" },
   { label: "Learning Roadmap", to: "/roadmap", icon: "roadmap" },
   { label: "Practice & Learn", to: "/practice", icon: "practice" },
+  { label: "Assessments", to: "/assessments", icon: "assessment" },
   { label: "Company Preparation", to: "/companies", icon: "company" },
   { label: "Coding Practice", to: "/coding", icon: "code" },
   { label: "AI Assistant", to: "/ai", icon: "ai" },
