@@ -1,0 +1,89 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.pnpm-debug.log*
+.npm/
+.yarn/
+yarn.lock
+package-lock.json
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Build and generated output
+dist/
+build/
+out/
+.next/
+.cache/
+.parcel-cache/
+.vite/
+coverage/
+.nyc_output/
+*.tsbuildinfo
+
+# Logs and temporary files
+*.log
+logs/
+tmp/
+temp/
+.tmp/
+*.tmp
+*.bak
+*.swp
+*.swo
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Editors and IDEs
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Test and automation artifacts
+playwright-report/
+test-results/
+artifacts/
+screenshots/
+cypress/screenshots/
+cypress/videos/
+
+# Private uploads and student data
+uploads/private/
+private-uploads/
+student-documents/
+student-exports/
+private-certificates/
+certificates/private/
+test-data/uploads/
+test-data/student/
+
+# Local database data and dumps
+*.dump
+*.bak
+*.sqlite
+*.sqlite3
+*.db
+dumps/
+database/dumps/
+pgdata/
+
+# Local debugging
+.debug/
+debug.log
