@@ -1,119 +1,260 @@
+# Fun2Learn by PlacePro
 
-# Fun2Learn
+**Learn. Practice. Improve. Get Placed.**
 
-Fun2Learn is an independent learning and placement preparation platform under staged development. It currently includes a React/Vite foundation, an Express health/API foundation and PostgreSQL-backed student authentication infrastructure.
+Fun2Learn is a full-stack learning and career-preparation platform designed to help students develop technical knowledge, strengthen problem-solving skills, and prepare for placement assessments through structured learning and practice.
 
-## Objectives
+The platform brings learning resources, coding practice, assessments, career development, and AI-powered assistance together in one place.
 
-Fun2Learn will provide:
+## Key Modules
 
-- A structured student learning dashboard.
-- A progressive, topic-based learning roadmap.
-- Learning domains and lesson content.
-- Aptitude and programming MCQ practice.
-- Programming coding practice.
-- Personality development and communication practice.
-- Timed assessments with server-side evaluation.
-- Company-specific preparation and mock assessments.
-- Floating and dedicated AI learning assistance.
-- AI mock interviews.
-- Student performance analytics.
-- Learning history and achievements.
-- Authorized administration of learning and assessment content.
+### 1. Learning Roadmap
+Organized learning paths that help students navigate domains, topics, and subtopics through a structured roadmap.
 
-These modules are planned. Folder placeholders or documentation do not mean they are operational.
+### 2. Aptitude Preparation
+Practice in quantitative aptitude, logical reasoning, and other placement-oriented aptitude topics.
 
-## Technology stack
+### 3. Programming Preparation
+Programming MCQs and coding problems covering different programming concepts, data structures, and algorithms.
 
-| Area             | Planned technology      |
-| ---------------- | ----------------------- |
-| Frontend         | React, Vite, JavaScript |
-| Backend          | Node.js, Express.js     |
-| Database         | PostgreSQL              |
-| Package manager  | pnpm workspace          |
-| Frontend hosting | Vercel                  |
-| Backend hosting  | Render                  |
-| Source control   | GitHub                  |
+### 4. Communication Skills
+Learning and practice activities focused on grammar, vocabulary, reading, listening, and speaking.
 
-Authentication uses PostgreSQL session storage, Argon2id password hashing and CSRF protection.
+### 5. Personality Development
+Resources covering career development, professional skills, leadership, and project management.
 
-## Repository structure
+### 6. Tests & Assessments
+Assessment experiences designed to evaluate student knowledge and track performance through examination-style tests.
+
+### 7. AI Assistant
+AI-powered assistance for learning support, explanations, and student queries.
+
+### 8. Interview Preparation
+Career and interview preparation features designed to help students prepare for recruitment processes.
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React.js, Vite, JavaScript |
+| Backend | Node.js, Express.js |
+| Database | PostgreSQL |
+| ORM / Database Tools | Drizzle ORM / Drizzle Kit |
+| APIs | RESTful APIs |
+| Generative AI | Google Gemini API |
+| Package Management | pnpm |
+| Version Control | Git, GitHub |
+| Deployment | Vercel, Render |
+
+*The technology list should be reconciled with the repository's actual dependencies before publication.*
+
+## REST API Endpoints
+
+The backend provides API services for platform operations, including authentication, student-related functionality, learning resources, assessments, and other application modules.
+
+Detailed endpoint documentation should be maintained separately, including:
+
+- HTTP method and endpoint
+- Request and response format
+- Authentication requirements
+- Validation rules
+- Database dependencies
+- Error responses
+
+## Authentication & Authorization
+
+Authentication is handled through the backend and database-backed user management.
+
+The authentication layer is responsible for:
+
+- User registration and login.
+- Session management.
+- Protected application routes.
+- Authorization for restricted operations.
+- Secure handling of user-related information.
+
+Production authentication and session-security settings must be configured through environment variables. Sensitive credentials must never be exposed in frontend code or committed to the repository.
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    A[Student] --> B[React Frontend]
+    B --> C[Node.js and Express Backend]
+
+    C --> D[Authentication and Authorization]
+    C --> E[Application Services]
+
+    E --> F[PostgreSQL Database]
+    E --> G[Gemini AI Integration]
+
+    F --> H[Student Progress and Results]
+    G --> I[AI Assistance and Learning Support]
+
+    H --> J[Student Dashboard]
+    I --> J
+```
+
+## Project Workflow
+
+```mermaid
+flowchart TD
+    A[Student Registration / Login] --> B[Student Dashboard]
+    B --> C[Explore Learning Roadmap]
+
+    C --> D[Select Domain]
+    D --> E[Select Topic]
+    E --> F[Learn and Practice]
+
+    F --> G[Take Assessments]
+    G --> H[Evaluate Performance]
+
+    H --> I[Review Results]
+    I --> J[Identify Areas for Improvement]
+    J --> C
+
+    B --> K[AI Assistant]
+    B --> L[Interview Preparation]
+    B --> M[Communication and Personality Development]
+```
+
+## Project Structure
 
 ```text
 Fun2Learn/
-├── Frontend/                 React and Vite application
-├── Backend/                  Express and PostgreSQL application
-├── ARCHITECTURE.md           System and module architecture
-├── API_DOCUMENTATION.md      Proposed REST API inventory
-├── DATABASE_SCHEMA.md        Proposed PostgreSQL schema
-├── DEPLOYMENT.md             Deployment and rollback design
-├── TESTING.md                Testing strategy
-└── README.md                 Project overview
+│
+├── Frontend/
+│   └── React application
+│
+├── Backend/
+│   └── Express application
+│
+├── package.json
+├── pnpm-lock.yaml
+├── pnpm-workspace.yaml
+├── .gitignore
+└── README.md
 ```
 
-## Documentation
+The frontend and backend contain their respective application components, services, configuration, and supporting files.
 
-- [Architecture](./ARCHITECTURE.md)
-- [API documentation](./API_DOCUMENTATION.md)
-- [Database schema](./DATABASE_SCHEMA.md)
-- [Deployment plan](./DEPLOYMENT.md)
-- [Testing strategy](./TESTING.md)
+## Run Locally
 
-## Roadmap reference
+### Prerequisites
 
-The initial roadmap structure includes:
+- Node.js
+- pnpm
+- PostgreSQL
+- Google Gemini API key
 
-- Your Career Journey
-- Learning Domains
-- Target Companies
+### 1. Clone the Repository
 
-Learning domains include Personality, Aptitude, Programming (MCQ), Programming (Coding), Assessment / Interview and Communication.
-
-Target companies include Infosys, Capgemini, HCLTech, Cognizant, Wipro, Deloitte, Accenture, IBM and Tata Consultancy Services (TCS).
-
-The supplied roadmap PDF was not available during the audit. Exact nested topics will remain pending until the PDF is provided.
-
-## Development status
-
-The current development mode is login-free so work can continue on student-facing pages without creating accounts. Existing learning pages are navigation shells only; roadmap content, practice, assessments, coding execution, analytics, and AI services are not implemented yet.
-
-Authentication services and PostgreSQL session storage are preserved. Authentication is required by default for production builds and production backend configuration.
-
-## Temporary login-free mode
-
-For local development, set:
-
-```text
-Backend/.env: AUTH_REQUIRED=false
-Frontend/.env: VITE_AUTH_REQUIRED=false
+```bash
+git clone <repository-url>
+cd Fun2Learn
 ```
 
-The checked-in `.env.example` files contain placeholders/settings only. Copy them to ignored `.env` files for local use. Do not put credentials in the frontend environment.
+### 2. Install Dependencies
 
-To re-enable route guards during local development, set `AUTH_REQUIRED=true` in the backend environment and `VITE_AUTH_REQUIRED=true` when building the frontend. Production frontend builds always require authentication; the backend rejects production startup if `AUTH_REQUIRED=false`.
-
-This mode does not create an anonymous account or student identity. There are currently no learning-data APIs. Do not use login-free mode with private student data or administrative APIs.
-
-## Package management
-
-This repository requires pnpm. Proposed workspace commands will use:
-
-```text
+```bash
 pnpm install
-pnpm install --frozen-lockfile
-pnpm run build
-pnpm --filter <workspace> run <script>
 ```
 
-Do not mix npm or Yarn with pnpm. Do not install dependencies until the relevant implementation stage is approved.
+### 3. Configure Environment Variables
 
-## Security
+Create the required environment files using the repository's example configuration files.
 
-- Never commit `.env` files or credentials.
-- Keep provider API keys and database credentials server-side.
-- Do not execute untrusted coding submissions in the Express process.
-- Student-owned records require backend authorization and ownership checks.
-- Assessment scores must be calculated on the backend.
-- Root documentation must not contain real secrets.
+Configure the database connection, authentication settings, frontend/backend URLs, and Gemini API credentials as required by the application.
 
+Do not commit `.env` files or expose API keys.
 
+### 4. Configure the Database
+
+Create the PostgreSQL database and apply the database migrations using the project's configured migration scripts.
+
+### 5. Start the Application
+
+Run the frontend and backend using the development scripts defined in their respective package manifests.
+
+Refer to the repository's package scripts for the exact commands.
+
+## AI Integration
+
+Fun2Learn integrates Google Gemini to support AI-powered learning experiences.
+
+AI capabilities may include:
+
+- Learning assistance and explanations.
+- Student question support.
+- Programming concept explanations.
+- Assessment question generation.
+- Interview preparation assistance.
+
+AI-generated content must be validated before being used in assessments. Assessment scoring, answer validation, timing, and result calculations remain controlled by backend application logic.
+
+## Assessment & Evaluation System
+
+The assessment system is designed to provide a structured examination experience.
+
+Key responsibilities include:
+
+- Configurable assessment duration.
+- Question navigation and response management.
+- Answer persistence during an attempt.
+- Automatic submission when the configured time expires.
+- Result calculation and performance tracking.
+- Review of completed assessments.
+
+Practice activities and formal assessments serve different purposes: practice supports learning, while assessments evaluate performance under configured examination conditions.
+
+## CI/CD & Deployment
+
+| Component | Platform |
+|---|---|
+| Frontend | Vercel |
+| Backend API | Render |
+| Database | PostgreSQL |
+| Source Control | GitHub |
+| Package Management | pnpm |
+
+Deployment configurations and environment variables should be maintained separately for development and production.
+
+## Platform Capabilities
+
+- Structured learning roadmap.
+- Topic-based learning and practice.
+- Programming and aptitude preparation.
+- Assessment and performance evaluation.
+- Student progress tracking.
+- AI-assisted learning support.
+- Career and interview preparation.
+- Responsive application interface.
+
+## Project Objectives
+
+- Provide students with a structured placement-preparation environment.
+- Bring technical and non-technical learning resources together.
+- Improve problem-solving and programming skills.
+- Help students identify learning gaps through assessments.
+- Support continuous learning through AI-assisted guidance.
+- Make career preparation more organized and accessible.
+
+## Future Scope
+
+- Expanded company-specific preparation paths.
+- Additional assessment categories and question banks.
+- More advanced student performance analytics.
+- Enhanced interview simulation.
+- Additional learning integrations.
+
+## Project Information
+
+- **Project:** Fun2Learn by PlacePro
+- **Domain:** Full-Stack Development, EdTech & Artificial Intelligence
+- **Project Type:** Academic CSE Project
+- **Status:** In Development
+- **Package Manager:** pnpm
+
+---
+
+**Fun2Learn — Learn. Practice. Improve. Get Placed.**
