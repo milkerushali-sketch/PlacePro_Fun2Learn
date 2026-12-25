@@ -2,8 +2,6 @@
 
 Fun2Learn is a planned SaaS-style learning and placement preparation platform for students. It is being developed as an independent platform with a React frontend and an Express backend using PostgreSQL.
 
-The project is currently in the architecture and documentation phase. The application source code, database, APIs and deployment configuration have not been implemented yet.
-
 ## Objectives
 
 Fun2Learn will provide:
@@ -26,15 +24,15 @@ These modules are planned. Folder placeholders or documentation do not mean they
 
 ## Planned technology stack
 
-| Area | Planned technology |
-|---|---|
-| Frontend | React, Vite, JavaScript |
-| Backend | Node.js, Express.js |
-| Database | PostgreSQL |
-| Package manager | pnpm workspace |
-| Frontend hosting | Vercel |
-| Backend hosting | Render |
-| Source control | GitHub |
+| Area             | Planned technology      |
+| ---------------- | ----------------------- |
+| Frontend         | React, Vite, JavaScript |
+| Backend          | Node.js, Express.js     |
+| Database         | PostgreSQL              |
+| Package manager  | pnpm workspace          |
+| Frontend hosting | Vercel                  |
+| Backend hosting  | Render                  |
+| Source control   | GitHub                  |
 
 The exact dependency versions and migration tooling have not been installed.
 
@@ -75,80 +73,18 @@ Target companies include Infosys, Capgemini, HCLTech, Cognizant, Wipro, Deloitte
 The supplied roadmap PDF was not available during the audit. Exact nested topics will remain pending until the PDF is provided.
 
 ## Development status
-Stage 3 has established the initial frontend and backend foundation. It does not include authentication, learning modules, assessments, coding execution or AI functionality.
 
-## Run locally
+Development has not started. The following are not available yet:
 
-Install the workspace:
+- Local setup commands.
+- Frontend or backend start commands.
+- Database migration commands.
+- Test commands.
+- Deployment commands.
+- Working API endpoints.
+- Working student authentication.
 
-```text
-pnpm install --frozen-lockfile
-```
-
-Start both applications:
-
-```text
-pnpm run dev
-```
-
-Start only the frontend:
-
-```text
-pnpm run dev:frontend
-```
-
-Start only the backend:
-
-```text
-pnpm run dev:backend
-```
-
-Open `http://localhost:5173` for the frontend. The backend health endpoint is `http://localhost:5000/api/health`.
-
-Build the frontend:
-
-```text
-pnpm run build
-```
-
-Run backend tests:
-
-```text
-pnpm run test
-```
-
-## Environment variables
-
-Frontend variables:
-
-- `VITE_API_BASE_URL`: Optional backend URL. Defaults to `http://localhost:5000`.
-
-Backend variables:
-
-- `DATABASE_URL`: Optional PostgreSQL connection URL.
-- `PORT`: Optional API port; defaults to `5000`.
-- `NODE_ENV`: `development`, `test` or `production`.
-- `FRONTEND_URL`: Allowed frontend origin; defaults to `http://localhost:5173`.
-
-Use the package-level `.env.example` files as placeholders. Never commit real `.env` values.
-
-## Database foundation
-
-The backend includes a PostgreSQL pool and Drizzle configuration. No application tables or migration data exist in this stage.
-
-Check database connectivity:
-
-```text
-pnpm --filter backend run db:check
-```
-
-Generate migrations after approved schema definitions are added:
-
-```text
-pnpm run db:generate
-```
-
-PostgreSQL configuration is optional for local frontend and backend startup. A missing `DATABASE_URL` is reported as `not_configured`, not as a successful database connection.
+Installation and setup commands will be added after implementation approval and actual package configuration.
 
 ## Package management
 
