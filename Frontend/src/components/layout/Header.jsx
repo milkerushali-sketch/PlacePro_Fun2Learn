@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext.jsx";
 import Icon from "../common/Icon.jsx";
+import { Link } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext.jsx";
+
+const AUTH_REQUIRED = import.meta.env.PROD || import.meta.env.VITE_AUTH_REQUIRED === "true";
 
 const pageNames = {
   "/": "Overview",
@@ -13,11 +17,10 @@ const pageNames = {
   "/interviews": "Mock Interview",
   "/performance": "My Performance",
   "/achievements": "Achievements",
-  "/signin": "Sign in",
-  "/register": "Registration",
 };
 
 export default function Header({ onMenuClick }) {
+  const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const [panel, setPanel] = useState(null);
@@ -42,8 +45,6 @@ export default function Header({ onMenuClick }) {
     };
   }, []);
 
-  const togglePanel = (name) => setPanel((current) => (current === name ? null : name));
-
   return (
     <header className="app-header" ref={headerRef}>
       <div className="header-title">
@@ -66,15 +67,17 @@ export default function Header({ onMenuClick }) {
         >
           <Icon name="bell" />
         </button>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="Account menu"
-          aria-expanded={panel === "account"}
-          onClick={() => togglePanel("account")}
-        >
-          <Icon name="user" />
-        </button>
+        {AUTH_REQUIRED && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Account"
+            aria-expanded={panel === "account"}
+            onClick={() => setPanel((current) => current === "account" ? null : "account")}
+          >
+            <Icon name="user" />
+          </button>
+        )}
         <button
           type="button"
           className="icon-button theme-button"
@@ -90,12 +93,23 @@ export default function Header({ onMenuClick }) {
             <p>No notifications.</p>
           </div>
         )}
-        {panel === "account" && (
+        {AUTH_REQUIRED && panel === "account" && (
           <div className="header-popover account-popover" role="dialog" aria-label="Account">
-            <strong>Guest</strong>
-            <p>Account access is not available yet.</p>
-            <Link to="/signin">Sign in</Link>
-            <Link to="/register">Register</Link>
+            {user ? (
+              <>
+                <strong>{user.profile.fullName}</strong>
+                <p>{user.email}</p>
+                <button type="button" className="secondary-button" onClick={async () => { await logout(); setPanel(null); }}>
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <strong>Guest</strong>
+                <p>Sign in to continue.</p>
+                <Link to="/signin">Sign in</Link>
+              </>
+            )}
           </div>
         )}
       </div>

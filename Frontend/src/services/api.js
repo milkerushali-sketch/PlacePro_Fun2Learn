@@ -42,6 +42,7 @@ export async function apiRequest(path, options = {}) {
 
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
+      credentials: "include",
       headers: {
         Accept: "application/json",
         ...(options.body ? { "Content-Type": "application/json" } : {}),

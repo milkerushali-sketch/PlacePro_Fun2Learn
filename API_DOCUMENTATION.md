@@ -37,16 +37,24 @@ Pagination query: `page`, `pageSize`, `sortBy`, `sortDirection`, optional filter
 
 ## 2. Authentication
 
+Temporary local development access is controlled by `AUTH_REQUIRED=false` in the backend and `VITE_AUTH_REQUIRED=false` in the frontend. Existing student feature APIs should use `requireStudentAccess`; that middleware allows unauthenticated access only while the backend flag is false. Admin operations must continue to use `requireRole("ADMIN")`. There are currently no learning or admin APIs implemented.
+
+The provider-independent demo authentication contract is:
+
+- `AUTH_PROVIDER=demo` selects the demo provider.
+- `AUTH_PROVIDER=placepro` reserves the future verified PlacePro adapter.
+- Demo credentials are read only from backend environment variables.
+- Frontend authentication APIs do not expose provider-specific behavior.
+
+The authentication endpoints remain separate from the login-free student route flow. Demo login requires the configured demo provider and database. Registration is disabled. The PlacePro adapter is not connected.
+
 | Method | Path | Purpose | Auth / Role | Key validation | Database entities |
 |---|---|---|---|---|---|
-| POST | `/api/v1/auth/register` | Create a student account | Public, rate-limited | Email, password, names | users, student_profiles |
-| POST | `/api/v1/auth/login` | Authenticate | Public, rate-limited | Email and password | users, roles |
-| POST | `/api/v1/auth/logout` | End session | Student/Admin | Session | session store |
-| POST | `/api/v1/auth/refresh` | Rotate session or token | Authenticated | Refresh credential | sessions |
-| POST | `/api/v1/auth/password-reset/request` | Send reset link | Public, rate-limited | Email | password_reset_tokens, users |
-| POST | `/api/v1/auth/password-reset/confirm` | Set password | Public, single-use token | Token and password | password_reset_tokens, users |
-| GET | `/api/v1/me` | Return current account and permissions | Authenticated | None | users, student_profiles, roles |
-| PATCH | `/api/v1/me/profile` | Update own profile | Student | Allowlisted profile fields | student_profiles |
+| POST | `/api/auth/register` | Create a student account | Public, CSRF and rate-limited | Email, password, names | users, student_profiles |
+| POST | `/api/auth/login` | Authenticate | Public, CSRF and rate-limited | Email and password | users, student_profiles, sessions |
+| POST | `/api/auth/logout` | End session | Student/Admin, CSRF | Session | sessions |
+| GET | `/api/auth/me` | Restore authenticated account | Student/Admin | None | users, student_profiles, sessions |
+| GET | `/api/auth/csrf` | Return a CSRF token for state changes | Public | None | session cookie |
 
 Error codes include `UNAUTHORIZED`, `FORBIDDEN`, `VALIDATION_ERROR`, `EMAIL_EXISTS`, `INVALID_CREDENTIALS`, `RATE_LIMITED`, `RESET_TOKEN_INVALID` and `NOT_FOUND`.
 

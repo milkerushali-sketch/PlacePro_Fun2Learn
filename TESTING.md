@@ -2,8 +2,9 @@
 
 ## Document status
 
-- **Proposed:** Test architecture.
-- **Not executed:** No test suite or source code exists.
+- **Implemented:** Health, not-found, CORS, malformed JSON and authentication foundation tests.
+- **Database integration:** Blocked until a local PostgreSQL instance and credentials are available.
+- **PlacePro integration:** Blocked until the official authentication API, OAuth/SSO configuration and demo account access method are available.
 
 ## 1. Test levels
 

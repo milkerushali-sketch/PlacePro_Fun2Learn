@@ -14,13 +14,10 @@ export function notFoundHandler(req, res) {
 
 export function errorHandler(error, req, res, next) {
   const statusCode = error.statusCode || error.status || (error.type === "entity.parse.failed" ? 400 : 500);
-  const code = error.code === "CORS_ORIGIN_DENIED"
-    ? "CORS_ORIGIN_DENIED"
-    : error.type === "entity.parse.failed"
+  const code = error.code
+    || (error.type === "entity.parse.failed"
       ? "INVALID_JSON"
-      : error.statusCode || error.status
-        ? "REQUEST_ERROR"
-        : "INTERNAL_ERROR";
+      : "INTERNAL_ERROR");
   const message = statusCode === 400
     ? "The request contains invalid JSON or values."
     : statusCode === 403

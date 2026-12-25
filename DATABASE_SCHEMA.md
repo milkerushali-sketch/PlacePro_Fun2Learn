@@ -2,12 +2,25 @@
 
 ## Document status
 
-- **Proposed:** Normalized PostgreSQL design.
-- **Pending implementation:** Migration files and actual constraints.
+- **Implemented foundation:** Users, student profiles and PostgreSQL sessions.
+- **Migration generated:** `0000_striped_reavers.sql` and `0001_absurd_earthquake.sql`.
+- **Connection unverified:** PostgreSQL credentials were unavailable during this stage.
+- **Proposed:** Remaining learning and assessment entities.
 - **Pending dependency:** Roadmap PDF topic hierarchy and AI provider.
 - **Not implemented:** No database objects exist.
 
 ## 1. Identity and authorization
+
+### PlacePro mapping fields
+
+`users` includes pending integration fields for:
+
+- `placepro_student_id`
+- `placepro_email`
+- `placepro_full_name`
+- `placepro_status`
+
+`placepro_student_id` is unique. Fun2Learn must not create a second student account or accept a frontend-supplied student identity.
 
 ### `users`
 

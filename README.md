@@ -1,6 +1,6 @@
 # Fun2Learn
 
-Fun2Learn is a planned SaaS-style learning and placement preparation platform for students. It is being developed as an independent platform with a React frontend and an Express backend using PostgreSQL.
+Fun2Learn is an independent learning and placement preparation platform under staged development. It currently includes a React/Vite foundation, an Express health/API foundation and PostgreSQL-backed student authentication infrastructure.
 
 ## Objectives
 
@@ -22,7 +22,7 @@ Fun2Learn will provide:
 
 These modules are planned. Folder placeholders or documentation do not mean they are operational.
 
-## Planned technology stack
+## Technology stack
 
 | Area             | Planned technology      |
 | ---------------- | ----------------------- |
@@ -34,14 +34,14 @@ These modules are planned. Folder placeholders or documentation do not mean they
 | Backend hosting  | Render                  |
 | Source control   | GitHub                  |
 
-The exact dependency versions and migration tooling have not been installed.
+Authentication uses PostgreSQL session storage, Argon2id password hashing and CSRF protection.
 
 ## Repository structure
 
 ```text
 Fun2Learn/
-├── Frontend/                 Planned; create only in an approved implementation stage
-├── Backend/                  Planned; create only in an approved implementation stage
+├── Frontend/                 React and Vite application
+├── Backend/                  Express and PostgreSQL application
 ├── ARCHITECTURE.md           System and module architecture
 ├── API_DOCUMENTATION.md      Proposed REST API inventory
 ├── DATABASE_SCHEMA.md        Proposed PostgreSQL schema
@@ -74,17 +74,24 @@ The supplied roadmap PDF was not available during the audit. Exact nested topics
 
 ## Development status
 
-Development has not started. The following are not available yet:
+The current development mode is login-free so work can continue on student-facing pages without creating accounts. Existing learning pages are navigation shells only; roadmap content, practice, assessments, coding execution, analytics, and AI services are not implemented yet.
 
-- Local setup commands.
-- Frontend or backend start commands.
-- Database migration commands.
-- Test commands.
-- Deployment commands.
-- Working API endpoints.
-- Working student authentication.
+Authentication services and PostgreSQL session storage are preserved. Authentication is required by default for production builds and production backend configuration.
 
-Installation and setup commands will be added after implementation approval and actual package configuration.
+## Temporary login-free mode
+
+For local development, set:
+
+```text
+Backend/.env: AUTH_REQUIRED=false
+Frontend/.env: VITE_AUTH_REQUIRED=false
+```
+
+The checked-in `.env.example` files contain placeholders/settings only. Copy them to ignored `.env` files for local use. Do not put credentials in the frontend environment.
+
+To re-enable route guards during local development, set `AUTH_REQUIRED=true` in the backend environment and `VITE_AUTH_REQUIRED=true` when building the frontend. Production frontend builds always require authentication; the backend rejects production startup if `AUTH_REQUIRED=false`.
+
+This mode does not create an anonymous account or student identity. There are currently no learning-data APIs. Do not use login-free mode with private student data or administrative APIs.
 
 ## Package management
 
