@@ -1,3 +1,4 @@
+
 # Fun2Learn
 
 Fun2Learn is an independent learning and placement preparation platform under staged development. It currently includes a React/Vite foundation, an Express health/API foundation and PostgreSQL-backed student authentication infrastructure.
@@ -114,3 +115,5 @@ Do not mix npm or Yarn with pnpm. Do not install dependencies until the relevant
 - Student-owned records require backend authorization and ownership checks.
 - Assessment scores must be calculated on the backend.
 - Root documentation must not contain real secrets.
+
+
