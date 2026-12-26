@@ -87,3 +87,12 @@ pgdata/
 # Local debugging
 .debug/
 debug.log
+
+#doc
+API_DOCUMENTATION.md/
+ARCHITECTURE.md/
+DATABASE_SCHEMA.md/
+DEPLOYMENT.md/
+STAGE_4_AUDIT_REPORT.md/
+TESTING.md/
+

@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   createAssessmentWithQuestions,
   createAttemptRecord,
+  deleteAttemptResponse,
   finalizeAttemptSubmission,
   findAssessmentWithApprovedQuestions,
   findAttemptForStudent,
@@ -12,6 +13,7 @@ import {
   insertQuestionRecord,
   listAttemptsForStudent,
   listPublishedAssessments,
+  updateAttemptNavigationState,
   upsertAttemptResponse,
 } from "../repositories/assessmentRepository.js";
 import { AppError } from "../utils/errors.js";
@@ -19,6 +21,7 @@ import { buildQuestionGenerationPrompt } from "./aiPrompts.js";
 import {
   evaluateObjectiveResponse,
   formatQuestionForReview,
+  isEmptyAnswer,
   sanitizeQuestionForAttempt,
 } from "./evaluationService.js";
 import { generateStructuredJson } from "./geminiService.js";
@@ -53,6 +56,7 @@ export async function generateValidatedAssessment({
   questionTypes = ["SINGLE_MCQ"],
   count = 5,
   timeLimitSeconds = 600,
+  negativeMarks = 0,
   createdByUserId = null,
   studentProfileId = null,
   requestId = null,
@@ -140,6 +144,7 @@ export async function generateValidatedAssessment({
     description: `Auto-validated assessment covering ${node.title}.`,
     difficulty,
     timeLimitSeconds,
+    negativeMarks,
     shuffleQuestions: true,
     questionIds: approvedIds,
     createdByUserId,
@@ -153,6 +158,7 @@ export async function generateValidatedAssessment({
       description: assessment.description,
       difficulty: assessment.difficulty,
       timeLimitSeconds: assessment.time_limit_seconds,
+      negativeMarks: Number(assessment.negative_marks || 0),
       questionCount: approvedIds.length,
       topicTitle: node.title,
     },
@@ -176,6 +182,7 @@ export async function getPublishedAssessmentsList({ roadmapNodeId = null, limit 
     description: row.description,
     difficulty: row.difficulty,
     timeLimitSeconds: row.time_limit_seconds,
+    negativeMarks: Number(row.negative_marks || 0),
     questionCount: row.question_count,
     createdAt: row.created_at,
   }));
@@ -194,6 +201,7 @@ export async function getAssessmentMetadata(assessmentId) {
     description: assessment.description,
     difficulty: assessment.difficulty,
     timeLimitSeconds: assessment.time_limit_seconds,
+    negativeMarks: Number(assessment.negative_marks || 0),
     questionCount: questions.length,
     totalMarks,
   };
@@ -208,6 +216,7 @@ export async function startAssessmentAttempt(assessmentId, studentProfileId) {
   const orderedQuestions = assessment.shuffle_questions ? shuffleArray(questions) : questions;
   const questionOrder = orderedQuestions.map((q) => q.id);
   const totalMarks = orderedQuestions.reduce((sum, q) => sum + Number(q.marks || 1), 0);
+  const negativeMarks = Number(assessment.negative_marks || 0);
   const expiresAt = assessment.time_limit_seconds
     ? new Date(Date.now() + assessment.time_limit_seconds * 1000)
     : null;
@@ -227,12 +236,16 @@ export async function startAssessmentAttempt(assessmentId, studentProfileId) {
       assessmentId: attempt.assessment_id,
       assessmentTitle: assessment.title,
       topicTitle: assessment.topic_title,
+      difficulty: assessment.difficulty,
       status: attempt.status,
       totalMarks: Number(attempt.total_marks),
+      negativeMarks,
+      visitedQuestionIds: questionOrder.length > 0 ? [questionOrder[0]] : [],
+      markedReviewIds: [],
       startedAt: attempt.started_at,
       expiresAt: attempt.expires_at,
     },
-    questions: orderedQuestions.map(sanitizeQuestionForAttempt),
+    questions: orderedQuestions.map((q) => sanitizeQuestionForAttempt(q, negativeMarks)),
     responses: {},
   };
 }
@@ -254,11 +267,72 @@ export async function saveAttemptAnswer({ attemptId, questionId, studentProfileI
     throw new AppError("This question does not belong to the active attempt.", 400, "INVALID_QUESTION");
   }
 
+  if (isEmptyAnswer(answer)) {
+    await deleteAttemptResponse(attemptId, questionId);
+    return {
+      questionId,
+      studentAnswer: null,
+      cleared: true,
+      answeredAt: null,
+    };
+  }
+
   const saved = await upsertAttemptResponse(attemptId, questionId, answer);
   return {
     questionId: saved.question_id,
     studentAnswer: saved.student_answer_json,
+    cleared: false,
     answeredAt: saved.answered_at,
+  };
+}
+
+export async function clearAttemptAnswer({ attemptId, questionId, studentProfileId }) {
+  return saveAttemptAnswer({ attemptId, questionId, studentProfileId, answer: null });
+}
+
+export async function saveAttemptNavigationState({
+  attemptId,
+  studentProfileId,
+  visitedQuestionId = null,
+  markedForReviewQuestionId = null,
+  markedForReview = null,
+}) {
+  const attempt = await findAttemptForStudent(attemptId, studentProfileId);
+  if (!attempt) throw new AppError("Assessment attempt not found.", 404, "NOT_FOUND");
+  if (attempt.status !== "IN_PROGRESS") {
+    throw new AppError("This assessment attempt has already been submitted.", 409, "ATTEMPT_LOCKED");
+  }
+
+  const questionOrder = Array.isArray(attempt.question_order_json) ? attempt.question_order_json : [];
+  const visitedSet = new Set(Array.isArray(attempt.visited_question_ids_json) ? attempt.visited_question_ids_json : []);
+  const markedSet = new Set(Array.isArray(attempt.marked_review_ids_json) ? attempt.marked_review_ids_json : []);
+
+  if (visitedQuestionId) {
+    if (!questionOrder.includes(visitedQuestionId)) {
+      throw new AppError("This question does not belong to the active attempt.", 400, "INVALID_QUESTION");
+    }
+    visitedSet.add(visitedQuestionId);
+  }
+
+  if (markedForReviewQuestionId) {
+    if (!questionOrder.includes(markedForReviewQuestionId)) {
+      throw new AppError("This question does not belong to the active attempt.", 400, "INVALID_QUESTION");
+    }
+    visitedSet.add(markedForReviewQuestionId);
+    if (markedForReview === true) markedSet.add(markedForReviewQuestionId);
+    else if (markedForReview === false) markedSet.delete(markedForReviewQuestionId);
+  }
+
+  const updated = await updateAttemptNavigationState({
+    attemptId,
+    studentProfileId,
+    visitedQuestionIds: [...visitedSet],
+    markedReviewIds: [...markedSet],
+  });
+
+  return {
+    visitedQuestionIds: updated?.visited_question_ids_json || [...visitedSet],
+    markedReviewIds: updated?.marked_review_ids_json || [...markedSet],
   };
 }
 
@@ -273,15 +347,16 @@ export async function submitAssessmentAttempt(attemptId, studentProfileId, { exp
   const questions = await getQuestionsByIds(questionOrder);
   const savedResponses = await getAttemptResponses(attemptId);
   const responseByQid = new Map(savedResponses.map((r) => [r.question_id, r]));
+  const negativeMarks = Number(attempt.negative_marks || 0);
 
-  let score = 0;
+  let rawScore = 0;
   let totalMarks = 0;
   const evaluations = questions.map((question) => {
     const saved = responseByQid.get(question.id);
     const studentAnswer = saved ? saved.student_answer_json : null;
-    const evalResult = evaluateObjectiveResponse(question, studentAnswer);
+    const evalResult = evaluateObjectiveResponse(question, studentAnswer, { negativeMarks });
     totalMarks += Number(question.marks || 1);
-    score += Number(evalResult.marksAwarded || 0);
+    rawScore += Number(evalResult.marksAwarded || 0);
     return {
       questionId: question.id,
       studentAnswer,
@@ -292,7 +367,8 @@ export async function submitAssessmentAttempt(attemptId, studentProfileId, { exp
     };
   });
 
-  const percentage = totalMarks > 0 ? Math.round((score / totalMarks) * 100) : 0;
+  const score = Math.max(0, Math.round((rawScore + Number.EPSILON) * 100) / 100);
+  const percentage = totalMarks > 0 ? Math.max(0, Math.round((score / totalMarks) * 100)) : 0;
   const isTimeExpired = expired || Boolean(attempt.expires_at && new Date(attempt.expires_at).getTime() <= Date.now());
   const finalStatus = isTimeExpired ? "EXPIRED" : "SUBMITTED";
 
@@ -321,6 +397,7 @@ export async function getAttemptDetails(attemptId, studentProfileId) {
   const questions = await getQuestionsByIds(questionOrder);
   const responses = await getAttemptResponses(attemptId);
   const responseByQid = new Map(responses.map((r) => [r.question_id, r]));
+  const negativeMarks = Number(attempt.negative_marks || 0);
 
   const isCompleted = attempt.status === "SUBMITTED" || attempt.status === "EXPIRED";
 
@@ -334,6 +411,9 @@ export async function getAttemptDetails(attemptId, studentProfileId) {
       difficulty: attempt.difficulty,
       status: attempt.status,
       totalMarks: Number(attempt.total_marks || 0),
+      negativeMarks,
+      visitedQuestionIds: Array.isArray(attempt.visited_question_ids_json) ? attempt.visited_question_ids_json : [],
+      markedReviewIds: Array.isArray(attempt.marked_review_ids_json) ? attempt.marked_review_ids_json : [],
       score: isCompleted ? Number(attempt.score || 0) : null,
       percentage: isCompleted ? Number(attempt.percentage || 0) : null,
       startedAt: attempt.started_at,
@@ -341,8 +421,8 @@ export async function getAttemptDetails(attemptId, studentProfileId) {
       submittedAt: attempt.submitted_at,
     },
     questions: isCompleted
-      ? questions.map((q) => formatQuestionForReview(q, responseByQid.get(q.id)))
-      : questions.map(sanitizeQuestionForAttempt),
+      ? questions.map((q) => formatQuestionForReview(q, responseByQid.get(q.id), negativeMarks))
+      : questions.map((q) => sanitizeQuestionForAttempt(q, negativeMarks)),
     responses: Object.fromEntries(responses.map((r) => [r.question_id, r.student_answer_json])),
   };
 }

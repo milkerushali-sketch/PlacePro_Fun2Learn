@@ -5,21 +5,33 @@ function normalizeTextAnswer(value) {
     .replace(/\s+/g, " ");
 }
 
+function roundMarks(value) {
+  return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+}
+
+export function isEmptyAnswer(studentAnswer) {
+  if (studentAnswer === undefined || studentAnswer === null || studentAnswer === "") return true;
+  if (Array.isArray(studentAnswer) && studentAnswer.length === 0) return true;
+  return false;
+}
+
 /**
  * Deterministic server-side evaluation for objective question types.
  * Never trusts client-provided scores and never executes arbitrary student code on the main server.
+ * Unanswered questions receive 0 marks (no negative penalty).
  */
-export function evaluateObjectiveResponse(question, studentAnswer) {
+export function evaluateObjectiveResponse(question, studentAnswer, { negativeMarks = 0 } = {}) {
   const maxMarks = Number(question.marks || 1);
+  const penalty = Math.max(0, Number(negativeMarks || 0));
   const type = question.question_type || question.questionType;
   const expected = question.correct_answer_json ?? question.correctAnswerJson;
   const explanation = question.explanation || "";
 
-  if (studentAnswer === undefined || studentAnswer === null || studentAnswer === "") {
+  if (isEmptyAnswer(studentAnswer)) {
     return {
       isCorrect: false,
       marksAwarded: 0,
-      evaluationMethod: "DETERMINISTIC",
+      evaluationMethod: "UNANSWERED",
       feedback: `No answer submitted. ${explanation}`.trim(),
     };
   }
@@ -31,7 +43,7 @@ export function evaluateObjectiveResponse(question, studentAnswer) {
       const isCorrect = selected === target;
       return {
         isCorrect,
-        marksAwarded: isCorrect ? maxMarks : 0,
+        marksAwarded: isCorrect ? roundMarks(maxMarks) : roundMarks(-penalty),
         evaluationMethod: "DETERMINISTIC_MCQ",
         feedback: explanation,
       };
@@ -46,7 +58,7 @@ export function evaluateObjectiveResponse(question, studentAnswer) {
         const isCorrect = selected === target;
         return {
           isCorrect,
-          marksAwarded: isCorrect ? maxMarks : 0,
+          marksAwarded: isCorrect ? roundMarks(maxMarks) : roundMarks(-penalty),
           evaluationMethod: "DETERMINISTIC_SCENARIO",
           feedback: explanation,
         };
@@ -71,7 +83,7 @@ export function evaluateObjectiveResponse(question, studentAnswer) {
         && studentSet.every((value, idx) => value === expectedSet[idx]);
       return {
         isCorrect,
-        marksAwarded: isCorrect ? maxMarks : 0,
+        marksAwarded: isCorrect ? roundMarks(maxMarks) : roundMarks(-penalty),
         evaluationMethod: "DETERMINISTIC_MULTI_SELECT",
         feedback: explanation,
       };
@@ -87,7 +99,7 @@ export function evaluateObjectiveResponse(question, studentAnswer) {
       const isCorrect = parsedStudent !== null && parsedStudent === parsedExpected;
       return {
         isCorrect,
-        marksAwarded: isCorrect ? maxMarks : 0,
+        marksAwarded: isCorrect ? roundMarks(maxMarks) : roundMarks(-penalty),
         evaluationMethod: "DETERMINISTIC_BOOLEAN",
         feedback: explanation,
       };
@@ -99,7 +111,7 @@ export function evaluateObjectiveResponse(question, studentAnswer) {
       const isCorrect = normalized.length > 0 && acceptedList.includes(normalized);
       return {
         isCorrect,
-        marksAwarded: isCorrect ? maxMarks : 0,
+        marksAwarded: isCorrect ? roundMarks(maxMarks) : roundMarks(-penalty),
         evaluationMethod: "DETERMINISTIC_TEXT_NORMALIZED",
         feedback: explanation,
       };
@@ -114,7 +126,7 @@ export function evaluateObjectiveResponse(question, studentAnswer) {
         && Math.abs(numericStudent - numericExpected) <= tolerance;
       return {
         isCorrect,
-        marksAwarded: isCorrect ? maxMarks : 0,
+        marksAwarded: isCorrect ? roundMarks(maxMarks) : roundMarks(-penalty),
         evaluationMethod: "DETERMINISTIC_NUMERICAL",
         feedback: explanation,
       };
@@ -139,7 +151,7 @@ export function evaluateObjectiveResponse(question, studentAnswer) {
   }
 }
 
-export function sanitizeQuestionForAttempt(question) {
+export function sanitizeQuestionForAttempt(question, negativeMarks = 0) {
   return {
     id: question.id,
     roadmapNodeId: question.roadmap_node_id,
@@ -149,11 +161,12 @@ export function sanitizeQuestionForAttempt(question) {
     options: question.options_json || null,
     conceptTags: question.concept_tags_json || [],
     marks: Number(question.marks || 1),
+    negativeMarks: Math.max(0, Number(negativeMarks || 0)),
     // STRICT SECURITY: correctAnswerJson and explanation are NEVER included before submission.
   };
 }
 
-export function formatQuestionForReview(question, response = null) {
+export function formatQuestionForReview(question, response = null, negativeMarks = 0) {
   return {
     id: question.id,
     roadmapNodeId: question.roadmap_node_id,
@@ -163,11 +176,12 @@ export function formatQuestionForReview(question, response = null) {
     options: question.options_json || null,
     conceptTags: question.concept_tags_json || [],
     marks: Number(question.marks || 1),
+    negativeMarks: Math.max(0, Number(negativeMarks || 0)),
     correctAnswer: question.correct_answer_json,
     explanation: question.explanation,
     studentAnswer: response ? response.student_answer_json : null,
     isCorrect: response ? response.is_correct : false,
-    marksAwarded: response ? Number(response.marks_awarded || 0) : 0,
+    marksAwarded: response ? roundMarks(response.marks_awarded || 0) : 0,
     evaluationMethod: response ? response.evaluation_method : "UNANSWERED",
     feedback: response ? response.feedback : "No answer submitted.",
   };

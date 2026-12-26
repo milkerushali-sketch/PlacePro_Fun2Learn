@@ -215,6 +215,7 @@ export const assessments = pgTable("assessments", {
   description: text("description"),
   difficulty: difficultyLevelEnum("difficulty"),
   timeLimitSeconds: integer("time_limit_seconds"),
+  negativeMarks: real("negative_marks").notNull().default(0),
   shuffleQuestions: boolean("shuffle_questions").notNull().default(true),
   isPublished: boolean("is_published").notNull().default(true),
   createdByUserId: uuid("created_by_user_id").references(() => users.id, { onDelete: "set null" }),
@@ -222,6 +223,7 @@ export const assessments = pgTable("assessments", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   topicPublishedIdx: index("assessments_topic_published_idx").on(table.roadmapNodeId, table.isPublished),
+  negativeMarksNonNegative: check("assessments_negative_marks_non_negative", sql`${table.negativeMarks} >= 0`),
 }));
 
 export const assessmentQuestions = pgTable("assessment_questions", {
@@ -240,6 +242,8 @@ export const assessmentAttempts = pgTable("assessment_attempts", {
   studentProfileId: uuid("student_profile_id").notNull().references(() => studentProfiles.id, { onDelete: "cascade" }),
   roadmapNodeId: uuid("roadmap_node_id").notNull().references(() => roadmapNodes.id, { onDelete: "restrict" }),
   questionOrderJson: jsonb("question_order_json").notNull(),
+  visitedQuestionIdsJson: jsonb("visited_question_ids_json").notNull().default(sql`'[]'::jsonb`),
+  markedReviewIdsJson: jsonb("marked_review_ids_json").notNull().default(sql`'[]'::jsonb`),
   status: assessmentAttemptStatusEnum("status").notNull().default("IN_PROGRESS"),
   totalMarks: real("total_marks").notNull().default(0),
   score: real("score"),

@@ -4,12 +4,14 @@ import { env } from "../config/env.js";
 import { requireAuth, requireCsrf } from "../middleware/auth.js";
 import { createRateLimit } from "../middleware/rateLimit.js";
 import {
+  clearAttemptAnswer,
   generateValidatedAssessment,
   getAssessmentMetadata,
   getAttemptDetails,
   getPublishedAssessmentsList,
   getStudentAttemptHistory,
   saveAttemptAnswer,
+  saveAttemptNavigationState,
   startAssessmentAttempt,
   submitAssessmentAttempt,
 } from "../services/assessmentService.js";
@@ -34,6 +36,13 @@ const generateSchema = z.object({
     .default(["SINGLE_MCQ"]),
   count: z.coerce.number().int().min(1).max(15).default(5),
   timeLimitSeconds: z.coerce.number().int().min(60).max(7200).default(600),
+  negativeMarks: z.coerce.number().min(0).max(5).default(0),
+}).strict();
+
+const navigationStateSchema = z.object({
+  visitedQuestionId: z.string().uuid().optional().nullable(),
+  markedForReviewQuestionId: z.string().uuid().optional().nullable(),
+  markedForReview: z.boolean().optional().nullable(),
 }).strict();
 
 const saveAnswerSchema = z.object({
@@ -86,6 +95,30 @@ router.put("/attempts/:attemptId/answers/:questionId", requireAuth, requireCsrf,
     answer,
   });
   res.json({ success: true, data: { response: saved } });
+});
+
+router.delete("/attempts/:attemptId/answers/:questionId", requireAuth, requireCsrf, async (req, res) => {
+  const attemptId = parseOrThrow(uuidSchema, req.params.attemptId);
+  const questionId = parseOrThrow(uuidSchema, req.params.questionId);
+  const cleared = await clearAttemptAnswer({
+    attemptId,
+    questionId,
+    studentProfileId: req.user.profileId,
+  });
+  res.json({ success: true, data: { response: cleared } });
+});
+
+router.put("/attempts/:attemptId/state", requireAuth, requireCsrf, async (req, res) => {
+  const attemptId = parseOrThrow(uuidSchema, req.params.attemptId);
+  const body = parseOrThrow(navigationStateSchema, req.body);
+  const state = await saveAttemptNavigationState({
+    attemptId,
+    studentProfileId: req.user.profileId,
+    visitedQuestionId: body.visitedQuestionId || null,
+    markedForReviewQuestionId: body.markedForReviewQuestionId || null,
+    markedForReview: body.markedForReview ?? null,
+  });
+  res.json({ success: true, data: state });
 });
 
 router.post("/attempts/:attemptId/submit", requireAuth, requireCsrf, async (req, res) => {

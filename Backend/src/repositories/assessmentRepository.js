@@ -104,6 +104,7 @@ export async function createAssessmentWithQuestions({
   description,
   difficulty = null,
   timeLimitSeconds = 600,
+  negativeMarks = 0,
   shuffleQuestions = true,
   questionIds = [],
   createdByUserId = null,
@@ -114,10 +115,10 @@ export async function createAssessmentWithQuestions({
     await client.query("BEGIN");
     const created = await client.query(
       `INSERT INTO assessments
-         (roadmap_node_id, title, description, difficulty, time_limit_seconds, shuffle_questions, is_published, created_by_user_id)
-       VALUES ($1,$2,$3,$4,$5,$6,TRUE,$7)
+         (roadmap_node_id, title, description, difficulty, time_limit_seconds, negative_marks, shuffle_questions, is_published, created_by_user_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,TRUE,$8)
        RETURNING *`,
-      [roadmapNodeId, title, description, difficulty, timeLimitSeconds, shuffleQuestions, createdByUserId],
+      [roadmapNodeId, title, description, difficulty, timeLimitSeconds, negativeMarks, shuffleQuestions, createdByUserId],
     );
     const assessment = created.rows[0];
     for (let i = 0; i < questionIds.length; i += 1) {
@@ -149,7 +150,7 @@ export async function listPublishedAssessments({ roadmapNodeId = null, limit = 2
   params.push(limit, offset);
   const result = await pool.query(
     `SELECT a.id, a.roadmap_node_id, a.title, a.description, a.difficulty,
-            a.time_limit_seconds, a.shuffle_questions, a.created_at,
+            a.time_limit_seconds, a.negative_marks, a.shuffle_questions, a.created_at,
             n.title AS topic_title, n.slug AS topic_slug,
             COUNT(aq.question_id) FILTER (WHERE q.validation_status = 'APPROVED')::int AS question_count
        FROM assessments a
@@ -198,12 +199,21 @@ export async function createAttemptRecord({
   expiresAt,
 }) {
   requireDatabase();
+  const initialVisited = questionOrder.length > 0 ? [questionOrder[0]] : [];
   const result = await pool.query(
     `INSERT INTO assessment_attempts
-       (assessment_id, student_profile_id, roadmap_node_id, question_order_json, status, total_marks, expires_at)
-     VALUES ($1,$2,$3,$4,'IN_PROGRESS',$5,$6)
+       (assessment_id, student_profile_id, roadmap_node_id, question_order_json, visited_question_ids_json, marked_review_ids_json, status, total_marks, expires_at)
+     VALUES ($1,$2,$3,$4,$5,'[]'::jsonb,'IN_PROGRESS',$6,$7)
      RETURNING *`,
-    [assessmentId, studentProfileId, roadmapNodeId, JSON.stringify(questionOrder), totalMarks, expiresAt],
+    [
+      assessmentId,
+      studentProfileId,
+      roadmapNodeId,
+      JSON.stringify(questionOrder),
+      JSON.stringify(initialVisited),
+      totalMarks,
+      expiresAt,
+    ],
   );
   return result.rows[0];
 }
@@ -212,12 +222,36 @@ export async function findAttemptForStudent(attemptId, studentProfileId) {
   requireDatabase();
   const result = await pool.query(
     `SELECT at.*, a.title AS assessment_title, a.description AS assessment_description,
-            a.difficulty, a.time_limit_seconds, n.title AS topic_title
+            a.difficulty, a.time_limit_seconds, a.negative_marks, n.title AS topic_title
        FROM assessment_attempts at
        JOIN assessments a ON a.id = at.assessment_id
        JOIN roadmap_nodes n ON n.id = at.roadmap_node_id
       WHERE at.id = $1 AND at.student_profile_id = $2`,
     [attemptId, studentProfileId],
+  );
+  return result.rows[0] || null;
+}
+
+export async function updateAttemptNavigationState({
+  attemptId,
+  studentProfileId,
+  visitedQuestionIds,
+  markedReviewIds,
+}) {
+  requireDatabase();
+  const result = await pool.query(
+    `UPDATE assessment_attempts
+        SET visited_question_ids_json = $3,
+            marked_review_ids_json = $4,
+            updated_at = NOW()
+      WHERE id = $1 AND student_profile_id = $2 AND status = 'IN_PROGRESS'
+      RETURNING visited_question_ids_json, marked_review_ids_json`,
+    [
+      attemptId,
+      studentProfileId,
+      JSON.stringify(visitedQuestionIds),
+      JSON.stringify(markedReviewIds),
+    ],
   );
   return result.rows[0] || null;
 }
@@ -271,6 +305,14 @@ export async function upsertAttemptResponse(attemptId, questionId, studentAnswer
     [attemptId, questionId, JSON.stringify(studentAnswerJson)],
   );
   return result.rows[0];
+}
+
+export async function deleteAttemptResponse(attemptId, questionId) {
+  requireDatabase();
+  await pool.query(
+    `DELETE FROM assessment_responses WHERE attempt_id = $1 AND question_id = $2`,
+    [attemptId, questionId],
+  );
 }
 
 export async function finalizeAttemptSubmission({ attemptId, studentProfileId, status, evaluations, score, percentage }) {

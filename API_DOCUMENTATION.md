@@ -114,6 +114,38 @@ Request body for progress:
 
 Practice questions use topic, difficulty and category filters. Question payloads exclude `isCorrect`.
 
+## 4A. Implemented AI & CBT Assessment Endpoints
+
+All AI calls route through one centralized backend Gemini service (`Backend/src/services/geminiService.js`) configured via `GEMINI_API_KEY` and `GEMINI_MODEL`.
+
+| Method | Endpoint | Purpose | Auth |
+|---|---|---|---|
+| GET | `/api/ai/status` | Non-sensitive Gemini capability availability (never exposes keys) | Public |
+| GET | `/api/assessments` | List published assessments (supports `?topicId=` filter; no answer keys) | Public |
+| GET | `/api/assessments/:id` | Assessment metadata including `negativeMarks` | Public |
+| POST | `/api/assessments/generate` | Generate & deterministically validate questions into PostgreSQL | Student + CSRF + Rate limit |
+| POST | `/api/assessments/:id/attempts` | Start shuffled CBT attempt (`visitedQuestionIds`, `markedReviewIds`) | Student + CSRF |
+| GET | `/api/assessments/attempts` | Paginated own attempt history | Student |
+| GET | `/api/assessments/attempts/:attemptId` | Active sanitized CBT attempt or completed review with explanations | Student (owner only) |
+| PUT | `/api/assessments/attempts/:attemptId/answers/:questionId` | Save/update answer (clears if empty/null) | Student + CSRF |
+| DELETE | `/api/assessments/attempts/:attemptId/answers/:questionId` | Clear saved response | Student + CSRF |
+| PUT | `/api/assessments/attempts/:attemptId/state` | Persist `visitedQuestionId` / `markedForReview` CBT palette state | Student + CSRF |
+| POST | `/api/assessments/attempts/:attemptId/submit` | Lock attempt & run deterministic server-side grading (supports negative marking) | Student + CSRF |
+| GET | `/api/admin/questions` | List question bank items including `NEEDS_REVIEW` / `REJECTED` | Admin |
+| PATCH | `/api/admin/questions/:questionId` | Approve, queue, or reject a question | Admin + CSRF |
+| GET | `/api/chat/conversations` | List student's own AI conversations | Student |
+| POST | `/api/chat/conversations` | Start conversation with optional roadmap topic context | Student + CSRF |
+| GET | `/api/chat/conversations/:conversationId` | Fetch own conversation messages | Student (owner only) |
+| POST | `/api/chat/conversations/:conversationId/messages` | Send message to centralized Gemini tutor | Student + CSRF + Rate limit |
+| POST | `/api/coding/assist` | Explain/hint/complexity/review coding guidance (no server code execution) | Student + CSRF + Rate limit |
+| GET | `/api/interviews/sessions` | List student's mock interview sessions | Student |
+| POST | `/api/interviews/sessions` | Start role-based mock interview session | Student + CSRF + Rate limit |
+| GET | `/api/interviews/sessions/:sessionId` | Load session turns and AI-assisted rubric evaluations | Student (owner only) |
+| POST | `/api/interviews/sessions/:sessionId/turns/:turnId/answer` | Submit answer for rubric evaluation and follow-up | Student + CSRF + Rate limit |
+| POST | `/api/interviews/sessions/:sessionId/complete` | Generate AI-assisted interview summary | Student + CSRF + Rate limit |
+| GET | `/api/analytics/me` | Deterministic analytics computed from submitted assessments | Student |
+| POST | `/api/analytics/recommendations` | AI explanation of verified backend analytics | Student + CSRF + Rate limit |
+
 ## 7. Timed assessments
 
 | Method | Path | Purpose | Auth / Role |
