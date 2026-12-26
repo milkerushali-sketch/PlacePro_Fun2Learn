@@ -49,6 +49,11 @@ export const interviewTypeEnum = pgEnum("interview_type", ["TECHNICAL", "BEHAVIO
 export const interviewSessionStatusEnum = pgEnum("interview_session_status", ["ACTIVE", "COMPLETED"]);
 export const interviewTurnKindEnum = pgEnum("interview_turn_kind", ["TECHNICAL", "BEHAVIORAL", "FOLLOW_UP"]);
 export const aiUsageStatusEnum = pgEnum("ai_usage_status", ["SUCCESS", "ERROR", "RATE_LIMITED", "UNAVAILABLE"]);
+export const examModeEnum = pgEnum("exam_mode", ["PRACTICE", "FORMAL"]);
+export const codingSubmissionStatusEnum = pgEnum("coding_submission_status", [
+  "SAVED_PENDING_SANDBOX",
+  "REVIEWED_BY_AI",
+]);
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -214,8 +219,11 @@ export const assessments = pgTable("assessments", {
   title: varchar("title", { length: 200 }).notNull(),
   description: text("description"),
   difficulty: difficultyLevelEnum("difficulty"),
+  examMode: examModeEnum("exam_mode").notNull().default("FORMAL"),
   timeLimitSeconds: integer("time_limit_seconds"),
   negativeMarks: real("negative_marks").notNull().default(0),
+  passingPercentage: integer("passing_percentage").notNull().default(50),
+  proctoringEnabled: boolean("proctoring_enabled").notNull().default(false),
   shuffleQuestions: boolean("shuffle_questions").notNull().default(true),
   isPublished: boolean("is_published").notNull().default(true),
   createdByUserId: uuid("created_by_user_id").references(() => users.id, { onDelete: "set null" }),
@@ -244,6 +252,8 @@ export const assessmentAttempts = pgTable("assessment_attempts", {
   questionOrderJson: jsonb("question_order_json").notNull(),
   visitedQuestionIdsJson: jsonb("visited_question_ids_json").notNull().default(sql`'[]'::jsonb`),
   markedReviewIdsJson: jsonb("marked_review_ids_json").notNull().default(sql`'[]'::jsonb`),
+  proctoringConsentAt: timestamp("proctoring_consent_at", { withTimezone: true }),
+  proctoringEventsJson: jsonb("proctoring_events_json").notNull().default(sql`'[]'::jsonb`),
   status: assessmentAttemptStatusEnum("status").notNull().default("IN_PROGRESS"),
   totalMarks: real("total_marks").notNull().default(0),
   score: real("score"),
@@ -355,4 +365,109 @@ export const aiUsageLogs = pgTable("ai_usage_logs", {
 }, (table) => ({
   featureCreatedIdx: index("ai_usage_logs_feature_created_idx").on(table.feature, table.createdAt),
   studentCreatedIdx: index("ai_usage_logs_student_created_idx").on(table.studentProfileId, table.createdAt),
+}));
+
+/* =========================================================================
+   Coding Practice Problem Bank & Student Submissions
+   ========================================================================= */
+
+export const codingProblems = pgTable("coding_problems", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  roadmapNodeId: uuid("roadmap_node_id").notNull().references(() => roadmapNodes.id, { onDelete: "restrict" }),
+  slug: varchar("slug", { length: 120 }).notNull().unique(),
+  title: varchar("title", { length: 180 }).notNull(),
+  difficulty: difficultyLevelEnum("difficulty").notNull().default("EASY"),
+  description: text("description").notNull(),
+  constraints: text("constraints"),
+  examplesJson: jsonb("examples_json").notNull().default(sql`'[]'::jsonb`),
+  starterCodeJson: jsonb("starter_code_json").notNull().default(sql`'{}'::jsonb`),
+  hintsJson: jsonb("hints_json").notNull().default(sql`'[]'::jsonb`),
+  expectedComplexity: varchar("expected_complexity", { length: 120 }),
+  isPublished: boolean("is_published").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  topicDiffIdx: index("coding_problems_topic_diff_idx").on(table.roadmapNodeId, table.difficulty),
+}));
+
+export const codingSubmissions = pgTable("coding_submissions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  studentProfileId: uuid("student_profile_id").notNull().references(() => studentProfiles.id, { onDelete: "cascade" }),
+  problemId: uuid("problem_id").references(() => codingProblems.id, { onDelete: "set null" }),
+  roadmapNodeId: uuid("roadmap_node_id").references(() => roadmapNodes.id, { onDelete: "set null" }),
+  language: varchar("language", { length: 40 }).notNull(),
+  sourceCode: text("source_code").notNull(),
+  status: codingSubmissionStatusEnum("status").notNull().default("SAVED_PENDING_SANDBOX"),
+  aiReviewJson: jsonb("ai_review_json"),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  studentSubmittedIdx: index("coding_submissions_student_submitted_idx").on(table.studentProfileId, table.submittedAt),
+  problemIdx: index("coding_submissions_problem_idx").on(table.problemId),
+}));
+
+/* =========================================================================
+   Company Preparation Profiles & Student Progress
+   ========================================================================= */
+
+export const companyProfiles = pgTable("company_profiles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  roadmapNodeId: uuid("roadmap_node_id").notNull().unique().references(() => roadmapNodes.id, { onDelete: "restrict" }),
+  slug: varchar("slug", { length: 100 }).notNull().unique(),
+  industry: varchar("industry", { length: 120 }).notNull(),
+  overview: text("overview").notNull(),
+  hiringPattern: text("hiring_pattern").notNull(),
+  difficulty: difficultyLevelEnum("difficulty").notNull().default("MEDIUM"),
+  focusAreasJson: jsonb("focus_areas_json").notNull().default(sql`'[]'::jsonb`),
+  roundsJson: jsonb("rounds_json").notNull().default(sql`'[]'::jsonb`),
+  checklistJson: jsonb("checklist_json").notNull().default(sql`'[]'::jsonb`),
+  resourcesJson: jsonb("resources_json").notNull().default(sql`'[]'::jsonb`),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const companyPrepProgress = pgTable("company_prep_progress", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  studentProfileId: uuid("student_profile_id").notNull().references(() => studentProfiles.id, { onDelete: "cascade" }),
+  companyProfileId: uuid("company_profile_id").notNull().references(() => companyProfiles.id, { onDelete: "cascade" }),
+  itemKey: varchar("item_key", { length: 120 }).notNull(),
+  isCompleted: boolean("is_completed").notNull().default(false),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  studentCompanyItemUnique: unique("company_prep_progress_unique").on(
+    table.studentProfileId,
+    table.companyProfileId,
+    table.itemKey,
+  ),
+  studentCompanyIdx: index("company_prep_progress_student_company_idx").on(
+    table.studentProfileId,
+    table.companyProfileId,
+  ),
+}));
+
+/* =========================================================================
+   Real Database-Backed Achievements
+   ========================================================================= */
+
+export const achievementDefinitions = pgTable("achievement_definitions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: varchar("slug", { length: 100 }).notNull().unique(),
+  title: varchar("title", { length: 160 }).notNull(),
+  description: text("description").notNull(),
+  category: varchar("category", { length: 60 }).notNull(),
+  icon: varchar("icon", { length: 40 }).notNull().default("achievement"),
+  metricKey: varchar("metric_key", { length: 64 }).notNull(),
+  threshold: integer("threshold").notNull().default(1),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+export const studentAchievements = pgTable("student_achievements", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  studentProfileId: uuid("student_profile_id").notNull().references(() => studentProfiles.id, { onDelete: "cascade" }),
+  achievementId: uuid("achievement_id").notNull().references(() => achievementDefinitions.id, { onDelete: "cascade" }),
+  unlockedAt: timestamp("unlocked_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  studentAchievementUnique: unique("student_achievements_unique").on(
+    table.studentProfileId,
+    table.achievementId,
+  ),
+  studentIdx: index("student_achievements_student_idx").on(table.studentProfileId),
 }));

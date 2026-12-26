@@ -1,7 +1,15 @@
 import { Router } from "express";
 import crypto from "node:crypto";
 import { env } from "../config/env.js";
-import { loginSchema, authenticateStudent } from "../services/authService.js";
+import {
+  authenticateStudent,
+  getStudentProfile,
+  loginSchema,
+  registerSchema,
+  registerStudent,
+  updateProfileSchema,
+  updateStudentProfile,
+} from "../services/authService.js";
 import { updateSessionCsrfHash } from "../repositories/authRepository.js";
 import { requireAuth, requireCsrf, destroySession } from "../middleware/auth.js";
 import { createRateLimit } from "../middleware/rateLimit.js";
@@ -9,8 +17,8 @@ import { AppError } from "../utils/errors.js";
 import { hashSecret, parseCookies, serializeCookie, serializeClearedCookie } from "../utils/cookies.js";
 
 const router = Router();
-const registrationLimit = createRateLimit({ windowMs: 15 * 60 * 1000, limit: 5 });
-const loginLimit = createRateLimit({ windowMs: 15 * 60 * 1000, limit: 10 });
+const registrationLimit = createRateLimit({ windowMs: 15 * 60 * 1000, limit: 10 });
+const loginLimit = createRateLimit({ windowMs: 15 * 60 * 1000, limit: 15 });
 
 function getCookieAttributes(maxAge) {
   return {
@@ -20,15 +28,34 @@ function getCookieAttributes(maxAge) {
   };
 }
 
-router.post("/register", registrationLimit, requireCsrf, (req, res) => {
-  return res.status(404).json({
-    success: false,
-    error: {
-      code: "REGISTRATION_DISABLED",
-      message: "This development mode uses the configured demo student account.",
-      requestId: req.requestId,
-    },
-  });
+router.post("/register", registrationLimit, requireCsrf, async (req, res, next) => {
+  try {
+    const parsed = registerSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new AppError(
+        parsed.error.issues[0]?.message || "Please check your registration details.",
+        400,
+        "VALIDATION_ERROR",
+        parsed.error.issues,
+      );
+    }
+    const result = await registerStudent(parsed.data);
+    await destroySession(req);
+    const ttlSeconds = env.SESSION_TTL_HOURS * 60 * 60;
+    res.setHeader("Set-Cookie", [
+      serializeCookie(env.SESSION_COOKIE_NAME, result.sessionId, getCookieAttributes(ttlSeconds)),
+      serializeCookie(env.CSRF_COOKIE_NAME, result.csrfToken, getCookieAttributes(ttlSeconds)),
+    ]);
+    res.status(201).json({
+      success: true,
+      data: {
+        user: result.user,
+        csrfToken: result.csrfToken,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.post("/login", loginLimit, requireCsrf, async (req, res, next) => {
@@ -80,6 +107,28 @@ router.get("/me", requireAuth, (req, res) => {
       },
     },
   });
+});
+
+router.get("/profile", requireAuth, async (req, res, next) => {
+  try {
+    const profile = await getStudentProfile(req.user.id);
+    res.json({ success: true, data: { user: profile } });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.patch("/profile", requireAuth, requireCsrf, async (req, res, next) => {
+  try {
+    const parsed = updateProfileSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new AppError(parsed.error.issues[0]?.message || "Invalid profile details.", 400, "VALIDATION_ERROR");
+    }
+    const user = await updateStudentProfile(req.user.id, parsed.data);
+    res.json({ success: true, data: { user } });
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.get("/csrf", async (req, res, next) => {

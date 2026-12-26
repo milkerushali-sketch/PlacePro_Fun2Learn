@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  appendProctoringEvent,
   createAssessmentWithQuestions,
   createAttemptRecord,
   deleteAttemptResponse,
@@ -13,6 +14,7 @@ import {
   insertQuestionRecord,
   listAttemptsForStudent,
   listPublishedAssessments,
+  recordProctoringConsent,
   updateAttemptNavigationState,
   upsertAttemptResponse,
 } from "../repositories/assessmentRepository.js";
@@ -53,10 +55,13 @@ function shuffleArray(items) {
 export async function generateValidatedAssessment({
   roadmapNodeId,
   difficulty = "MEDIUM",
+  examMode = "FORMAL",
   questionTypes = ["SINGLE_MCQ"],
   count = 5,
   timeLimitSeconds = 600,
   negativeMarks = 0,
+  passingPercentage = 50,
+  proctoringEnabled = false,
   createdByUserId = null,
   studentProfileId = null,
   requestId = null,
@@ -138,13 +143,20 @@ export async function generateValidatedAssessment({
     };
   }
 
+  const effectiveTimeLimit = examMode === "PRACTICE" ? null : timeLimitSeconds;
+  const effectiveNegative = examMode === "PRACTICE" ? 0 : negativeMarks;
+  const effectiveProctoring = examMode === "FORMAL" ? Boolean(proctoringEnabled) : false;
+
   const assessment = await createAssessmentWithQuestions({
     roadmapNodeId,
-    title: `${node.title} — ${difficulty.charAt(0) + difficulty.slice(1).toLowerCase()} Assessment`,
-    description: `Auto-validated assessment covering ${node.title}.`,
+    title: `${node.title} — ${difficulty.charAt(0) + difficulty.slice(1).toLowerCase()} ${examMode === "PRACTICE" ? "Practice Quiz" : "Examination"}`,
+    description: `Auto-validated ${examMode === "PRACTICE" ? "practice quiz" : "timed examination"} covering ${node.title}.`,
     difficulty,
-    timeLimitSeconds,
-    negativeMarks,
+    examMode,
+    timeLimitSeconds: effectiveTimeLimit,
+    negativeMarks: effectiveNegative,
+    passingPercentage,
+    proctoringEnabled: effectiveProctoring,
     shuffleQuestions: true,
     questionIds: approvedIds,
     createdByUserId,
@@ -157,8 +169,11 @@ export async function generateValidatedAssessment({
       title: assessment.title,
       description: assessment.description,
       difficulty: assessment.difficulty,
+      examMode: assessment.exam_mode,
       timeLimitSeconds: assessment.time_limit_seconds,
       negativeMarks: Number(assessment.negative_marks || 0),
+      passingPercentage: Number(assessment.passing_percentage || 50),
+      proctoringEnabled: Boolean(assessment.proctoring_enabled),
       questionCount: approvedIds.length,
       topicTitle: node.title,
     },
@@ -181,8 +196,11 @@ export async function getPublishedAssessmentsList({ roadmapNodeId = null, limit 
     title: row.title,
     description: row.description,
     difficulty: row.difficulty,
+    examMode: row.exam_mode || "FORMAL",
     timeLimitSeconds: row.time_limit_seconds,
     negativeMarks: Number(row.negative_marks || 0),
+    passingPercentage: Number(row.passing_percentage || 50),
+    proctoringEnabled: Boolean(row.proctoring_enabled),
     questionCount: row.question_count,
     createdAt: row.created_at,
   }));
@@ -237,6 +255,11 @@ export async function startAssessmentAttempt(assessmentId, studentProfileId) {
       assessmentTitle: assessment.title,
       topicTitle: assessment.topic_title,
       difficulty: assessment.difficulty,
+      examMode: assessment.exam_mode || "FORMAL",
+      proctoringEnabled: Boolean(assessment.proctoring_enabled),
+      proctoringConsentAt: null,
+      proctoringEvents: [],
+      passingPercentage: Number(assessment.passing_percentage || 50),
       status: attempt.status,
       totalMarks: Number(attempt.total_marks),
       negativeMarks,
@@ -248,6 +271,35 @@ export async function startAssessmentAttempt(assessmentId, studentProfileId) {
     questions: orderedQuestions.map((q) => sanitizeQuestionForAttempt(q, negativeMarks)),
     responses: {},
   };
+}
+
+export async function recordAttemptProctoringConsent(attemptId, studentProfileId) {
+  const attempt = await findAttemptForStudent(attemptId, studentProfileId);
+  if (!attempt) throw new AppError("Assessment attempt not found.", 404, "NOT_FOUND");
+  if (attempt.status !== "IN_PROGRESS") {
+    throw new AppError("This assessment attempt has already been submitted.", 409, "ATTEMPT_LOCKED");
+  }
+  const updated = await recordProctoringConsent(attemptId, studentProfileId);
+  return { proctoringConsentAt: updated?.proctoring_consent_at || null };
+}
+
+export async function recordAttemptProctoringEvent({ attemptId, studentProfileId, eventType, detail = "" }) {
+  const attempt = await findAttemptForStudent(attemptId, studentProfileId);
+  if (!attempt) throw new AppError("Assessment attempt not found.", 404, "NOT_FOUND");
+  if (attempt.status !== "IN_PROGRESS") {
+    throw new AppError("This assessment attempt has already been submitted.", 409, "ATTEMPT_LOCKED");
+  }
+  const currentEvents = Array.isArray(attempt.proctoring_events_json) ? attempt.proctoring_events_json : [];
+  const nextEvents = [
+    ...currentEvents,
+    {
+      type: eventType,
+      detail: String(detail || "").slice(0, 160),
+      timestamp: new Date().toISOString(),
+    },
+  ];
+  const updated = await appendProctoringEvent(attemptId, studentProfileId, nextEvents);
+  return { proctoringEvents: updated?.proctoring_events_json || nextEvents };
 }
 
 export async function saveAttemptAnswer({ attemptId, questionId, studentProfileId, answer }) {
@@ -409,6 +461,11 @@ export async function getAttemptDetails(attemptId, studentProfileId) {
       topicTitle: attempt.topic_title,
       roadmapNodeId: attempt.roadmap_node_id,
       difficulty: attempt.difficulty,
+      examMode: attempt.exam_mode || "FORMAL",
+      proctoringEnabled: Boolean(attempt.proctoring_enabled),
+      proctoringConsentAt: attempt.proctoring_consent_at || null,
+      proctoringEvents: Array.isArray(attempt.proctoring_events_json) ? attempt.proctoring_events_json : [],
+      passingPercentage: Number(attempt.passing_percentage || 50),
       status: attempt.status,
       totalMarks: Number(attempt.total_marks || 0),
       negativeMarks,

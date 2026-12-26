@@ -53,6 +53,31 @@ export async function updateLastLogin(userId) {
   await pool.query("UPDATE users SET last_login_at = NOW(), updated_at = NOW() WHERE id = $1", [userId]);
 }
 
+export async function findUserProfileById(userId) {
+  requireDatabase();
+  const result = await pool.query(
+    `SELECT u.id, u.email, u.role, u.status, u.created_at, u.last_login_at,
+            p.id AS profile_id, p.full_name, p.updated_at AS profile_updated_at
+       FROM users u
+       JOIN student_profiles p ON p.user_id = u.id
+      WHERE u.id = $1`,
+    [userId],
+  );
+  return result.rows[0] || null;
+}
+
+export async function updateStudentProfileName(userId, fullName) {
+  requireDatabase();
+  const result = await pool.query(
+    `UPDATE student_profiles
+        SET full_name = $2, updated_at = NOW()
+      WHERE user_id = $1
+      RETURNING id, full_name, updated_at`,
+    [userId, fullName],
+  );
+  return result.rows[0] || null;
+}
+
 export async function createSession({ sessionIdHash, csrfTokenHash, userId, expiresAt }) {
   requireDatabase();
   await pool.query(

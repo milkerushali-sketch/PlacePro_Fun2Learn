@@ -17,6 +17,8 @@ import chatRoutes from "./routes/chatRoutes.js";
 import codingRoutes from "./routes/codingRoutes.js";
 import interviewRoutes from "./routes/interviewRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
+import companyRoutes from "./routes/companyRoutes.js";
+import achievementRoutes from "./routes/achievementRoutes.js";
 
 export const app = express();
 
@@ -58,6 +60,8 @@ app.use("/api/chat", chatRoutes);
 app.use("/api/coding", codingRoutes);
 app.use("/api/interviews", interviewRoutes);
 app.use("/api/analytics", analyticsRoutes);
+app.use("/api/companies", companyRoutes);
+app.use("/api/achievements", achievementRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

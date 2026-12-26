@@ -11,8 +11,28 @@ export class ApiError extends Error {
   }
 }
 
+const SAFE_BACKEND_ERROR_CODES = new Set([
+  "EMAIL_EXISTS",
+  "INVALID_CREDENTIALS",
+  "ACCOUNT_SUSPENDED",
+  "VALIDATION_ERROR",
+  "AI_CAPACITY_UNAVAILABLE",
+  "AI_SERVICE_UNAVAILABLE",
+  "AI_RATE_LIMITED",
+  "AI_TIMEOUT",
+  "ATTEMPT_EXPIRED",
+  "ATTEMPT_LOCKED",
+  "ATTEMPT_ALREADY_SUBMITTED",
+  "LESSON_COMPLETION_REQUIREMENTS_NOT_MET",
+  "NO_ANSWERS_SUBMITTED",
+  "RATE_LIMITED",
+]);
+
 export function getApiErrorMessage(error) {
   if (error instanceof ApiError) {
+    if (error.code && SAFE_BACKEND_ERROR_CODES.has(error.code) && error.message) {
+      return error.message;
+    }
     const messages = {
       400: "Please check the information and try again.",
       401: "Please sign in to continue.",

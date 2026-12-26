@@ -2181,3 +2181,49 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .cbt-footer-left, .cbt-footer-right { width: 100%; justify-content: space-between; }
   .cbt-footer-left > button, .cbt-footer-right > button { flex: 1; font-size: 12.5px; padding: 8px 10px; }
 }
+
+/* =========================================================================
+   Full-Stack Completion Styles (Profile, Overview, Companies, Coding, Proctoring, Achievements)
+   ========================================================================= */
+.auth-hint { font-size: 11.5px; color: var(--muted); font-weight: 400; }
+.account-edit-form { display: grid; gap: 8px; }
+.account-edit-form input { width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-subtle); color: var(--text); font-size: 13px; }
+.account-edit-actions { display: flex; gap: 6px; }
+.account-feedback { font-size: 12px; color: var(--blue); margin: 0 !important; }
+
+.ov-module-card { text-decoration: none; color: inherit; }
+.ov-activity-list { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.ov-activity-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-subtle); }
+.ov-activity-list li > div { display: flex; flex-direction: column; min-width: 0; }
+.ov-activity-list strong { font-size: 13.5px; color: var(--text); }
+.ov-activity-list span { font-size: 12px; color: var(--muted); }
+
+.cp-focus-chips { margin-top: 10px; }
+.co-rounds { display: grid; gap: 12px; margin-top: 12px; }
+.co-round-item { display: flex; align-items: flex-start; gap: 12px; }
+.co-round-item strong { display: block; font-size: 13.5px; margin-bottom: 2px; }
+.co-round-item p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.co-checklist { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.co-check-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-subtle); cursor: pointer; font-size: 13px; }
+.co-check-item.is-done span { text-decoration: line-through; color: var(--muted); }
+.co-resources { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.cp-problem-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.cp-problem-brief { padding-bottom: 16px; border-bottom: 1px solid var(--border); display: grid; gap: 8px; }
+.cp-problem-brief h2 { margin: 0; font-size: 19px; }
+.cp-problem-brief p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--text-secondary); }
+.cp-constraints { margin: 0; padding: 9px 12px; border-radius: var(--radius-sm); background: var(--surface-subtle); border: 1px solid var(--border); font-size: 12px; color: var(--muted); white-space: pre-wrap; }
+.cp-example { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-subtle); border: 1px solid var(--border); font-size: 12.5px; display: grid; gap: 3px; }
+.cp-hints-btn { border: 0; background: transparent; padding: 0; cursor: pointer; }
+.cp-hints-list { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-secondary); display: grid; gap: 4px; }
+
+.cbt-proctor-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--blue-border); border-radius: var(--radius-md); background: var(--blue-soft); font-size: 12.5px; }
+.cbt-proctor-info { display: flex; align-items: center; gap: 12px; }
+.cbt-proctor-info strong { display: block; color: var(--text); }
+.cbt-proctor-info span { color: var(--muted); }
+.cbt-camera-preview { width: 72px; height: 50px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border-strong); background: #000; }
+.as-check-inline { display: flex !important; align-items: center; gap: 7px; font-size: 12.5px !important; color: var(--text-secondary) !important; padding-bottom: 8px; }
+
+.ach-card.is-unlocked { border-color: var(--success-border); }
+.ach-progress { margin-top: 12px; }
+.ach-date { margin-top: 8px; font-size: 11.5px; color: var(--success); font-weight: 600; }

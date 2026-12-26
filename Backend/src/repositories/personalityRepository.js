@@ -193,7 +193,7 @@ export async function completeLesson({ studentProfileId, lesson }) {
 
     await client.query(
       `INSERT INTO roadmap_progress (student_profile_id, roadmap_node_id, status, completed_at)
-       VALUES ($1, $2, $3, CASE WHEN $3 = 'COMPLETED' THEN NOW() ELSE NULL END)
+       VALUES ($1, $2, $3::roadmap_progress_status, CASE WHEN $3::text = 'COMPLETED' THEN NOW() ELSE NULL END)
        ON CONFLICT (student_profile_id, roadmap_node_id) DO UPDATE
          SET status = EXCLUDED.status,
              completed_at = EXCLUDED.completed_at,

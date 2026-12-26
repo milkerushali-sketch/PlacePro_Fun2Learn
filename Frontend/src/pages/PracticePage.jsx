@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.jsx";
 import { apiRequest, getApiErrorMessage } from "../services/api.js";
 import LoadingState from "../components/common/LoadingState.jsx";
 import EmptyState from "../components/common/EmptyState.jsx";
@@ -31,11 +32,17 @@ function TopicLearningWorkspace({
   detailError,
   onRetryDetail,
   onRecordHistory,
+  user,
+  ensureCsrfToken,
+  onDbProgressUpdated,
 }) {
   const lessons = practiceDetail?.lessons || [];
   const [activeLessonIndex, setActiveLessonIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [completing, setCompleting] = useState(false);
+  const [completedSlugs, setCompletedSlugs] = useState(() => new Set());
+  const [completionMessage, setCompletionMessage] = useState("");
   const [submitError, setSubmitError] = useState(null);
   const [feedbackByLesson, setFeedbackByLesson] = useState({});
   const [reflection, setReflection] = useState("");
@@ -47,6 +54,7 @@ function TopicLearningWorkspace({
     setActiveLessonIndex(0);
     setSelectedOption("");
     setSubmitError(null);
+    setCompletionMessage("");
     setFeedbackByLesson({});
   }, [practiceDetail?.slug]);
 
@@ -58,7 +66,40 @@ function TopicLearningWorkspace({
     setReflection(loadLessonReflection(practiceDetail.slug, activeLesson.slug));
     setSelectedOption(feedbackByLesson[activeLesson.slug]?.optionId || "");
     setSubmitError(null);
+    setCompletionMessage("");
   }, [activeLesson?.slug, practiceDetail?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function handleMarkLessonComplete() {
+    if (!user || !activeLesson || !practiceDetail || completing) return;
+    setCompleting(true);
+    setSubmitError(null);
+    setCompletionMessage("");
+    try {
+      const token = await ensureCsrfToken();
+      await apiRequest(
+        `/api/practice/topics/${encodeURIComponent(practiceDetail.slug)}/lessons/${encodeURIComponent(activeLesson.slug)}/position`,
+        {
+          method: "PUT",
+          headers: { "X-CSRF-Token": token },
+          body: JSON.stringify({ lastPosition: 100 }),
+        },
+      );
+      await apiRequest(
+        `/api/practice/topics/${encodeURIComponent(practiceDetail.slug)}/lessons/${encodeURIComponent(activeLesson.slug)}/complete`,
+        {
+          method: "POST",
+          headers: { "X-CSRF-Token": token },
+        },
+      );
+      setCompletedSlugs((prev) => new Set([...prev, activeLesson.slug]));
+      setCompletionMessage("Lesson marked complete and saved to your account.");
+      onDbProgressUpdated?.();
+    } catch (requestError) {
+      setSubmitError(getApiErrorMessage(requestError));
+    } finally {
+      setCompleting(false);
+    }
+  }
 
   function handleReflectionChange(value) {
     setReflection(value);
@@ -352,6 +393,17 @@ function TopicLearningWorkspace({
                   >
                     {submitting ? "Checking..." : lessonFeedback ? "Check Answer Again" : "Submit Answer"}
                   </button>
+                  {user && lessonFeedback?.isCorrect && !completedSlugs.has(activeLesson.slug) && (
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      disabled={completing}
+                      onClick={handleMarkLessonComplete}
+                    >
+                      <Icon name="checkCircle" size={15} />
+                      <span>{completing ? "Saving..." : "Mark Lesson Complete"}</span>
+                    </button>
+                  )}
                   {(lessonFeedback || selectedOption) && (
                     <button
                       type="button"
@@ -363,6 +415,12 @@ function TopicLearningWorkspace({
                     </button>
                   )}
                 </div>
+                {completionMessage && (
+                  <div className="pr-feedback pr-feedback-success" role="status">
+                    <Icon name="checkCircle" size={16} />
+                    <p>{completionMessage}</p>
+                  </div>
+                )}
               </form>
             )}
           </div>
@@ -410,12 +468,14 @@ function TopicLearningWorkspace({
 }
 
 export default function PracticePage() {
+  const { user, ensureCsrfToken } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const topicParamId = searchParams.get("topic");
   const domainParamId = searchParams.get("domain");
 
   const [nodes, setNodes] = useState([]);
   const [practiceTopics, setPracticeTopics] = useState([]);
+  const [dbHistory, setDbHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchText, setSearchText] = useState("");
@@ -424,6 +484,19 @@ export default function PracticePage() {
   const [topicDetail, setTopicDetail] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [detailError, setDetailError] = useState(null);
+
+  const loadDbHistory = useCallback(async () => {
+    if (!user) {
+      setDbHistory([]);
+      return;
+    }
+    try {
+      const res = await apiRequest("/api/practice/history");
+      setDbHistory(res.data?.history || []);
+    } catch {
+      setDbHistory([]);
+    }
+  }, [user]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -435,12 +508,13 @@ export default function PracticePage() {
       ]);
       setNodes(roadmapRes.data.nodes || []);
       setPracticeTopics(practiceRes.data?.topics || []);
+      await loadDbHistory();
     } catch (requestError) {
       setError(getApiErrorMessage(requestError));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loadDbHistory]);
 
   useEffect(() => {
     loadData();
@@ -538,11 +612,24 @@ export default function PracticePage() {
     return children.filter((topic) => topic.title.toLocaleLowerCase().includes(normalizedQuery));
   }, [selectedDomainNode, normalizedQuery]);
 
-  // Only show recent history entries whose topic still exists in roadmap nodes
-  const validRecentHistory = useMemo(
-    () => recentHistory.filter((entry) => Boolean(findNodeById(nodes, entry.topicId))),
-    [recentHistory, nodes],
-  );
+  // Prefer persisted PostgreSQL history when authenticated
+  const validRecentHistory = useMemo(() => {
+    if (user && dbHistory.length > 0) {
+      return dbHistory.map((item) => {
+        const matchedNode = nodes.flatMap((n) => n.children || []).flatMap((b) => b.children || []).flatMap((d) => d.children || []).find((t) => t.slug === item.topic.slug);
+        return {
+          topicId: matchedNode?.id || item.topic.slug,
+          topicTitle: item.topic.title,
+          lessonSlug: item.lesson.slug,
+          lessonTitle: item.lesson.title,
+          isCorrect: item.status === "COMPLETED" || Boolean(item.activityCompletedAt),
+          timestamp: item.updatedAt,
+          completed: item.status === "COMPLETED",
+        };
+      });
+    }
+    return recentHistory.filter((entry) => Boolean(findNodeById(nodes, entry.topicId)));
+  }, [user, dbHistory, recentHistory, nodes]);
 
   if (loading) {
     return (
@@ -648,7 +735,13 @@ export default function PracticePage() {
           loadingDetail={loadingDetail}
           detailError={detailError}
           onRetryDetail={loadTopicDetail}
-          onRecordHistory={setRecentHistory}
+          onRecordHistory={(next) => {
+            setRecentHistory(next);
+            loadDbHistory();
+          }}
+          user={user}
+          ensureCsrfToken={ensureCsrfToken}
+          onDbProgressUpdated={loadDbHistory}
         />
       </section>
     );

@@ -10,6 +10,8 @@ import {
   getAttemptDetails,
   getPublishedAssessmentsList,
   getStudentAttemptHistory,
+  recordAttemptProctoringConsent,
+  recordAttemptProctoringEvent,
   saveAttemptAnswer,
   saveAttemptNavigationState,
   startAssessmentAttempt,
@@ -29,6 +31,7 @@ const paginationSchema = z.object({
 const generateSchema = z.object({
   roadmapNodeId: z.string().uuid(),
   difficulty: z.enum(["EASY", "MEDIUM", "HARD"]).default("MEDIUM"),
+  examMode: z.enum(["PRACTICE", "FORMAL"]).default("FORMAL"),
   questionTypes: z
     .array(z.enum(["SINGLE_MCQ", "MULTIPLE_SELECT", "TRUE_FALSE", "FILL_BLANK", "NUMERICAL", "SCENARIO", "CONCEPTUAL", "CODING"]))
     .min(1)
@@ -37,6 +40,13 @@ const generateSchema = z.object({
   count: z.coerce.number().int().min(1).max(15).default(5),
   timeLimitSeconds: z.coerce.number().int().min(60).max(7200).default(600),
   negativeMarks: z.coerce.number().min(0).max(5).default(0),
+  passingPercentage: z.coerce.number().int().min(10).max(100).default(50),
+  proctoringEnabled: z.boolean().default(false),
+}).strict();
+
+const proctoringEventSchema = z.object({
+  eventType: z.enum(["TAB_HIDDEN", "WINDOW_BLUR", "CAMERA_ACTIVE", "CAMERA_DENIED", "CAMERA_STOPPED", "FULLSCREEN_EXIT"]),
+  detail: z.string().max(160).optional(),
 }).strict();
 
 const navigationStateSchema = z.object({
@@ -119,6 +129,24 @@ router.put("/attempts/:attemptId/state", requireAuth, requireCsrf, async (req, r
     markedForReview: body.markedForReview ?? null,
   });
   res.json({ success: true, data: state });
+});
+
+router.post("/attempts/:attemptId/proctoring-consent", requireAuth, requireCsrf, async (req, res) => {
+  const attemptId = parseOrThrow(uuidSchema, req.params.attemptId);
+  const result = await recordAttemptProctoringConsent(attemptId, req.user.profileId);
+  res.json({ success: true, data: result });
+});
+
+router.post("/attempts/:attemptId/proctoring-events", requireAuth, requireCsrf, async (req, res) => {
+  const attemptId = parseOrThrow(uuidSchema, req.params.attemptId);
+  const body = parseOrThrow(proctoringEventSchema, req.body);
+  const result = await recordAttemptProctoringEvent({
+    attemptId,
+    studentProfileId: req.user.profileId,
+    eventType: body.eventType,
+    detail: body.detail || "",
+  });
+  res.json({ success: true, data: result });
 });
 
 router.post("/attempts/:attemptId/submit", requireAuth, requireCsrf, async (req, res) => {

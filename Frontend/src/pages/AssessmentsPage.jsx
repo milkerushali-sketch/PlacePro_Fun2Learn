@@ -32,6 +32,8 @@ export default function AssessmentsPage() {
   const [genDifficulty, setGenDifficulty] = useState("MEDIUM");
   const [genCount, setGenCount] = useState(5);
   const [genType, setGenType] = useState("SINGLE_MCQ");
+  const [genExamMode, setGenExamMode] = useState("FORMAL");
+  const [genProctoring, setGenProctoring] = useState(false);
   const [genNegativeMarks, setGenNegativeMarks] = useState(0);
   const [generating, setGenerating] = useState(false);
   const [genNotice, setGenNotice] = useState(null);
@@ -314,10 +316,12 @@ export default function AssessmentsPage() {
         body: JSON.stringify({
           roadmapNodeId: genTopicId,
           difficulty: genDifficulty,
+          examMode: genExamMode,
           questionTypes: [genType],
           count: Number(genCount),
           timeLimitSeconds: Math.max(180, Number(genCount) * 90),
-          negativeMarks: Number(genNegativeMarks),
+          negativeMarks: genExamMode === "PRACTICE" ? 0 : Number(genNegativeMarks),
+          proctoringEnabled: genExamMode === "FORMAL" ? genProctoring : false,
         }),
       });
       const summary = res.data.validationSummary;
@@ -410,6 +414,31 @@ export default function AssessmentsPage() {
         onSubmitExam={submitExam}
         onRetryAssessment={() => handleStartAssessment(activeAttempt.assessmentId)}
         onExit={handleExitExam}
+        proctoringConsentGranted={Boolean(activeAttempt.proctoringConsentAt)}
+        onGrantProctoringConsent={async () => {
+          try {
+            const token = await ensureCsrfToken();
+            const res = await apiRequest(`/api/assessments/attempts/${encodeURIComponent(activeAttempt.id)}/proctoring-consent`, {
+              method: "POST",
+              headers: { "X-CSRF-Token": token },
+            });
+            setActiveAttempt((curr) => curr ? { ...curr, proctoringConsentAt: res.data.proctoringConsentAt } : curr);
+          } catch {
+            /* ignore transient error */
+          }
+        }}
+        onLogProctoringEvent={async (eventType, detail) => {
+          try {
+            const token = await ensureCsrfToken();
+            await apiRequest(`/api/assessments/attempts/${encodeURIComponent(activeAttempt.id)}/proctoring-events`, {
+              method: "POST",
+              headers: { "X-CSRF-Token": token },
+              body: JSON.stringify({ eventType, detail }),
+            });
+          } catch {
+            /* ignore transient error */
+          }
+        }}
       />
     );
   }
@@ -500,8 +529,29 @@ export default function AssessmentsPage() {
               </select>
             </label>
             <label>
+              <span>Mode</span>
+              <select value={genExamMode} onChange={(e) => setGenExamMode(e.target.value)}>
+                <option value="FORMAL">Formal Exam (Timed)</option>
+                <option value="PRACTICE">Practice Mode (Untimed)</option>
+              </select>
+            </label>
+            {genExamMode === "FORMAL" && (
+              <label className="as-check-inline">
+                <input
+                  type="checkbox"
+                  checked={genProctoring}
+                  onChange={(e) => setGenProctoring(e.target.checked)}
+                />
+                <span>Consent-based monitoring</span>
+              </label>
+            )}
+            <label>
               <span>Negative Marking</span>
-              <select value={genNegativeMarks} onChange={(e) => setGenNegativeMarks(Number(e.target.value))}>
+              <select
+                value={genNegativeMarks}
+                onChange={(e) => setGenNegativeMarks(Number(e.target.value))}
+                disabled={genExamMode === "PRACTICE"}
+              >
                 <option value={0}>None</option>
                 <option value={0.25}>−0.25</option>
                 <option value={0.5}>−0.50</option>
@@ -559,14 +609,17 @@ export default function AssessmentsPage() {
                   </div>
                 </div>
                 <div className="pr-topic-row-right">
-                  {item.difficulty && <span className="status-badge status-badge-blue">{item.difficulty}</span>}
+                  <span className={`status-badge ${item.examMode === "PRACTICE" ? "status-badge-muted" : "status-badge-blue"}`}>
+                    {item.examMode === "PRACTICE" ? "Practice" : "Formal Exam"}
+                  </span>
+                  {item.difficulty && <span className="status-badge status-badge-muted">{item.difficulty}</span>}
                   {user ? (
                     <button
                       type="button"
                       className="primary-button pr-row-btn"
                       onClick={() => handleStartAssessment(item.id)}
                     >
-                      Start Examination
+                      {item.examMode === "PRACTICE" ? "Start Practice" : "Start Examination"}
                     </button>
                   ) : (
                     <Link to="/signin" className="secondary-button pr-row-btn">Sign in to Start</Link>

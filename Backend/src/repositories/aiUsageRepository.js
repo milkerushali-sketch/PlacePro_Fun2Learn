@@ -17,6 +17,7 @@ export async function logAiUsage({
   requestId = null,
 }) {
   if (!pool) return;
+  if (process.env.NODE_ENV === "test" || String(feature || "").startsWith("test_")) return;
   try {
     await pool.query(
       `INSERT INTO ai_usage_logs

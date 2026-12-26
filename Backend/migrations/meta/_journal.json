@@ -57,6 +57,13 @@
       "when": 1798290305606,
       "tag": "0007_petite_owl",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798298498799,
+      "tag": "0008_wild_owl",
+      "breakpoints": true
     }
   ]
 }

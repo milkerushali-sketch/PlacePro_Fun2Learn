@@ -145,6 +145,21 @@ All AI calls route through one centralized backend Gemini service (`Backend/src/
 | POST | `/api/interviews/sessions/:sessionId/complete` | Generate AI-assisted interview summary | Student + CSRF + Rate limit |
 | GET | `/api/analytics/me` | Deterministic analytics computed from submitted assessments | Student |
 | POST | `/api/analytics/recommendations` | AI explanation of verified backend analytics | Student + CSRF + Rate limit |
+| POST | `/api/auth/register` | Independent Fun2Learn Argon2id student registration + session creation | Public + CSRF + Rate limit |
+| GET | `/api/auth/profile` | Fetch authenticated student profile | Student |
+| PATCH | `/api/auth/profile` | Update authenticated student display name | Student + CSRF |
+| GET | `/api/practice/history` | Student's persisted PostgreSQL lesson history | Student |
+| PUT | `/api/practice/topics/:topicSlug/lessons/:lessonSlug/position` | Save lesson read position (`0-100`) | Student + CSRF |
+| POST | `/api/practice/topics/:topicSlug/lessons/:lessonSlug/complete` | Mark lesson completed (enforces activity + `>=80%` reviewed) | Student + CSRF |
+| GET | `/api/coding/problems` | Curated coding problem bank (honest `executionSandboxAvailable: false`) | Public |
+| GET | `/api/coding/submissions` | Authenticated student's saved coding submissions | Student |
+| POST | `/api/coding/submissions` | Save code submission safely (`SAVED_PENDING_SANDBOX`) | Student + CSRF |
+| GET | `/api/companies` | List all 9 target company preparation guides with student progress | Public / optional auth |
+| GET | `/api/companies/:slug` | Detailed hiring pattern, rounds, checklist, and resources | Public / optional auth |
+| PUT | `/api/companies/:slug/checklist/:itemKey` | Toggle persisted company preparation checklist item | Student + CSRF |
+| GET | `/api/achievements/me` | Compute, persist newly unlocked, and return real DB milestones | Student |
+| POST | `/api/assessments/attempts/:attemptId/proctoring-consent` | Persist transparent proctoring consent timestamp | Student + CSRF |
+| POST | `/api/assessments/attempts/:attemptId/proctoring-events` | Persist transparent focus/camera events | Student + CSRF |
 
 ## 7. Timed assessments
 

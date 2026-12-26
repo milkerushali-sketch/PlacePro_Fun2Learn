@@ -2,7 +2,6 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "../services/api.js";
 
 const AuthContext = createContext(null);
-const AUTH_REQUIRED = import.meta.env.PROD || import.meta.env.VITE_AUTH_REQUIRED === "true";
 let csrfToken = null;
 
 export function AuthProvider({ children }) {
@@ -14,26 +13,21 @@ export function AuthProvider({ children }) {
     try {
       const response = await apiRequest("/api/auth/me");
       setUser(response.data.user);
-    } catch (error) {
+    } catch {
       setUser(null);
-      if (error.status !== 401) return;
     } finally {
       setLoading(false);
     }
   }
 
-  async function ensureCsrfToken() {
-    if (csrfToken) return csrfToken;
+  async function ensureCsrfToken(forceRefresh = false) {
+    if (csrfToken && !forceRefresh) return csrfToken;
     const response = await apiRequest("/api/auth/csrf");
     csrfToken = response.data.csrfToken;
     return csrfToken;
   }
 
   useEffect(() => {
-    if (!AUTH_REQUIRED) {
-      setLoading(false);
-      return;
-    }
     restoreSession();
   }, []);
 
@@ -44,6 +38,8 @@ export function AuthProvider({ children }) {
       body: JSON.stringify(values),
       headers: { "X-CSRF-Token": token },
     });
+    csrfToken = response.data.csrfToken;
+    setUser(response.data.user);
     return response.data.user;
   }
 
@@ -59,6 +55,17 @@ export function AuthProvider({ children }) {
     return response.data.user;
   }
 
+  async function updateProfile(fullName) {
+    const token = await ensureCsrfToken();
+    const response = await apiRequest("/api/auth/profile", {
+      method: "PATCH",
+      body: JSON.stringify({ fullName }),
+      headers: { "X-CSRF-Token": token },
+    });
+    setUser(response.data.user);
+    return response.data.user;
+  }
+
   async function logout() {
     const token = await ensureCsrfToken();
     await apiRequest("/api/auth/logout", {
@@ -70,7 +77,7 @@ export function AuthProvider({ children }) {
   }
 
   const value = useMemo(
-    () => ({ user, loading, register, login, logout, restoreSession, ensureCsrfToken }),
+    () => ({ user, loading, register, login, logout, updateProfile, restoreSession, ensureCsrfToken }),
     [user, loading],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

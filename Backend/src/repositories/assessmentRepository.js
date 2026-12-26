@@ -103,8 +103,11 @@ export async function createAssessmentWithQuestions({
   title,
   description,
   difficulty = null,
+  examMode = "FORMAL",
   timeLimitSeconds = 600,
   negativeMarks = 0,
+  passingPercentage = 50,
+  proctoringEnabled = false,
   shuffleQuestions = true,
   questionIds = [],
   createdByUserId = null,
@@ -115,10 +118,10 @@ export async function createAssessmentWithQuestions({
     await client.query("BEGIN");
     const created = await client.query(
       `INSERT INTO assessments
-         (roadmap_node_id, title, description, difficulty, time_limit_seconds, negative_marks, shuffle_questions, is_published, created_by_user_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,TRUE,$8)
+         (roadmap_node_id, title, description, difficulty, exam_mode, time_limit_seconds, negative_marks, passing_percentage, proctoring_enabled, shuffle_questions, is_published, created_by_user_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,TRUE,$11)
        RETURNING *`,
-      [roadmapNodeId, title, description, difficulty, timeLimitSeconds, negativeMarks, shuffleQuestions, createdByUserId],
+      [roadmapNodeId, title, description, difficulty, examMode, timeLimitSeconds, negativeMarks, passingPercentage, proctoringEnabled, shuffleQuestions, createdByUserId],
     );
     const assessment = created.rows[0];
     for (let i = 0; i < questionIds.length; i += 1) {
@@ -149,8 +152,9 @@ export async function listPublishedAssessments({ roadmapNodeId = null, limit = 2
   }
   params.push(limit, offset);
   const result = await pool.query(
-    `SELECT a.id, a.roadmap_node_id, a.title, a.description, a.difficulty,
-            a.time_limit_seconds, a.negative_marks, a.shuffle_questions, a.created_at,
+    `SELECT a.id, a.roadmap_node_id, a.title, a.description, a.difficulty, a.exam_mode,
+            a.time_limit_seconds, a.negative_marks, a.passing_percentage, a.proctoring_enabled,
+            a.shuffle_questions, a.created_at,
             n.title AS topic_title, n.slug AS topic_slug,
             COUNT(aq.question_id) FILTER (WHERE q.validation_status = 'APPROVED')::int AS question_count
        FROM assessments a
@@ -222,12 +226,39 @@ export async function findAttemptForStudent(attemptId, studentProfileId) {
   requireDatabase();
   const result = await pool.query(
     `SELECT at.*, a.title AS assessment_title, a.description AS assessment_description,
-            a.difficulty, a.time_limit_seconds, a.negative_marks, n.title AS topic_title
+            a.difficulty, a.exam_mode, a.time_limit_seconds, a.negative_marks,
+            a.passing_percentage, a.proctoring_enabled, n.title AS topic_title
        FROM assessment_attempts at
        JOIN assessments a ON a.id = at.assessment_id
        JOIN roadmap_nodes n ON n.id = at.roadmap_node_id
       WHERE at.id = $1 AND at.student_profile_id = $2`,
     [attemptId, studentProfileId],
+  );
+  return result.rows[0] || null;
+}
+
+export async function recordProctoringConsent(attemptId, studentProfileId) {
+  requireDatabase();
+  const result = await pool.query(
+    `UPDATE assessment_attempts
+        SET proctoring_consent_at = COALESCE(proctoring_consent_at, NOW()),
+            updated_at = NOW()
+      WHERE id = $1 AND student_profile_id = $2 AND status = 'IN_PROGRESS'
+      RETURNING proctoring_consent_at`,
+    [attemptId, studentProfileId],
+  );
+  return result.rows[0] || null;
+}
+
+export async function appendProctoringEvent(attemptId, studentProfileId, eventsArray) {
+  requireDatabase();
+  const result = await pool.query(
+    `UPDATE assessment_attempts
+        SET proctoring_events_json = $3,
+            updated_at = NOW()
+      WHERE id = $1 AND student_profile_id = $2 AND status = 'IN_PROGRESS'
+      RETURNING proctoring_events_json`,
+    [attemptId, studentProfileId, JSON.stringify(eventsArray.slice(-50))],
   );
   return result.rows[0] || null;
 }

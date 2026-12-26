@@ -77,12 +77,67 @@ export default function CbtExamWorkspace({
   onSubmitExam,
   onRetryAssessment,
   onExit,
+  proctoringConsentGranted = false,
+  onGrantProctoringConsent,
+  onLogProctoringEvent,
 }) {
   const { theme, toggleTheme } = useTheme();
   const [mobilePaletteOpen, setMobilePaletteOpen] = useState(false);
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
+  const [cameraStatus, setCameraStatus] = useState("idle");
+  const [cameraStream, setCameraStream] = useState(null);
+  const [proctoringWarnings, setProctoringWarnings] = useState(
+    Array.isArray(attempt.proctoringEvents) ? attempt.proctoringEvents.filter((e) => e.type === "TAB_HIDDEN").length : 0,
+  );
+  const videoRef = (el) => {
+    if (el && cameraStream && el.srcObject !== cameraStream) {
+      el.srcObject = cameraStream;
+    }
+  };
 
   const isCompleted = attempt.status === "SUBMITTED" || attempt.status === "EXPIRED";
+  const isFormalProctored = !isCompleted && attempt.examMode === "FORMAL" && Boolean(attempt.proctoringEnabled);
+
+  useEffect(() => {
+    return () => {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, [cameraStream]);
+
+  // Transparent tab-visibility warning logging during formal proctored exams
+  useEffect(() => {
+    if (!isFormalProctored || !proctoringConsentGranted) return;
+    const handleVisibility = () => {
+      if (document.hidden) {
+        setProctoringWarnings((c) => c + 1);
+        onLogProctoringEvent?.("TAB_HIDDEN", "Student switched away from exam tab");
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, [isFormalProctored, proctoringConsentGranted, onLogProctoringEvent]);
+
+  async function enableCameraWithConsent() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraStatus("unsupported");
+      onGrantProctoringConsent?.();
+      onLogProctoringEvent?.("CAMERA_DENIED", "Camera API not available in browser");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      setCameraStream(stream);
+      setCameraStatus("active");
+      onGrantProctoringConsent?.();
+      onLogProctoringEvent?.("CAMERA_ACTIVE", "Consent-based camera preview active");
+    } catch {
+      setCameraStatus("denied");
+      onGrantProctoringConsent?.();
+      onLogProctoringEvent?.("CAMERA_DENIED", "Camera permission declined");
+    }
+  }
   const activeQuestion = questions[currentIdx] || null;
   const activeAnswer = activeQuestion ? responses[activeQuestion.id] : undefined;
   const isFirst = currentIdx === 0;
@@ -221,6 +276,9 @@ export default function CbtExamWorkspace({
             </div>
           )}
 
+          <span className={`status-badge ${attempt.examMode === "PRACTICE" ? "status-badge-muted" : "status-badge-blue"}`}>
+            {attempt.examMode === "PRACTICE" ? "Practice Mode" : "Formal Exam"}
+          </span>
           <span className={`status-badge ${examStatusTone}`}>{examStatusLabel}</span>
 
           <div className="cbt-candidate" title={candidateEmail || candidateName}>
@@ -265,6 +323,38 @@ export default function CbtExamWorkspace({
           {error && (
             <div className="request-error cbt-alert" role="alert">
               <p>{error}</p>
+            </div>
+          )}
+
+          {isFormalProctored && proctoringConsentGranted && (
+            <div className="cbt-proctor-bar" role="status">
+              <div className="cbt-proctor-info">
+                {cameraStatus === "active" && cameraStream && (
+                  <video ref={videoRef} autoPlay muted playsInline className="cbt-camera-preview" />
+                )}
+                <div>
+                  <strong>
+                    {cameraStatus === "active"
+                      ? "Camera preview active (consent granted)"
+                      : "Focus monitoring active"}
+                  </strong>
+                  <span>No face recognition or identity verification is performed. Tab switches logged: {proctoringWarnings}.</span>
+                </div>
+              </div>
+              {cameraStatus === "active" && cameraStream && (
+                <button
+                  type="button"
+                  className="secondary-button pr-row-btn"
+                  onClick={() => {
+                    cameraStream.getTracks().forEach((t) => t.stop());
+                    setCameraStream(null);
+                    setCameraStatus("stopped");
+                    onLogProctoringEvent?.("CAMERA_STOPPED", "Student stopped camera preview");
+                  }}
+                >
+                  Stop camera
+                </button>
+              )}
             </div>
           )}
 
@@ -665,6 +755,33 @@ export default function CbtExamWorkspace({
           )}
         </div>
       </footer>
+
+      {/* Transparent Proctoring Consent Modal */}
+      {isFormalProctored && !proctoringConsentGranted && (
+        <div className="cbt-modal-backdrop" role="presentation">
+          <div className="cbt-modal" role="dialog" aria-modal="true" aria-labelledby="cbt-consent-title">
+            <h2 id="cbt-consent-title">Formal Examination Monitoring</h2>
+            <p>
+              This timed examination supports transparent camera preview and tab-switch logging. No video is recorded, and no face recognition or identity verification is performed.
+            </p>
+            <div className="cbt-modal-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => {
+                  onGrantProctoringConsent?.();
+                  onLogProctoringEvent?.("CAMERA_DENIED", "Student continued without camera");
+                }}
+              >
+                Continue without camera
+              </button>
+              <button type="button" className="primary-button" onClick={enableCameraWithConsent}>
+                Enable camera &amp; start
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Accessible Submit Confirmation Modal */}
       {confirmSubmitOpen && (
