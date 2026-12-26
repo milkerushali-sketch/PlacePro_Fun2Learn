@@ -9,8 +9,14 @@ export function parseCookies(cookieHeader = "") {
     const separator = pair.indexOf("=");
     if (separator === -1) return cookies;
     const name = pair.slice(0, separator).trim();
-    const value = pair.slice(separator + 1).trim();
-    if (name) cookies[name] = decodeURIComponent(value);
+    const rawValue = pair.slice(separator + 1).trim();
+    if (name) {
+      try {
+        cookies[name] = decodeURIComponent(rawValue);
+      } catch {
+        cookies[name] = rawValue;
+      }
+    }
     return cookies;
   }, {});
 }

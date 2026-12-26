@@ -83,6 +83,14 @@ export async function deleteSession(sessionIdHash) {
   await pool.query("DELETE FROM sessions WHERE session_id_hash = $1", [sessionIdHash]);
 }
 
+export async function updateSessionCsrfHash(sessionId, csrfTokenHash) {
+  requireDatabase();
+  await pool.query(
+    "UPDATE sessions SET csrf_token_hash = $2, last_used_at = NOW() WHERE id = $1",
+    [sessionId, csrfTokenHash],
+  );
+}
+
 export async function deleteExpiredSessions() {
   requireDatabase();
   await pool.query("DELETE FROM sessions WHERE expires_at <= NOW()");

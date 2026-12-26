@@ -1,0 +1,42 @@
+# Render Blueprint for Fun2Learn by PlacePro Backend
+# Secrets must be supplied in the Render dashboard (sync: false).
+services:
+  - type: web
+    name: fun2learn-backend
+    runtime: node
+    plan: starter
+    autoDeploy: false
+    buildCommand: pnpm install --frozen-lockfile
+    startCommand: pnpm --filter backend run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AUTH_REQUIRED
+        value: "true"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: AUTH_PROVIDER
+        value: demo
+      - key: DEMO_STUDENT_EMAIL
+        sync: false
+      - key: DEMO_STUDENT_PASSWORD
+        sync: false
+      - key: DEMO_STUDENT_EXTERNAL_ID
+        sync: false
+      - key: DEMO_STUDENT_NAME
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: GEMINI_TIMEOUT_MS
+        value: "25000"
+      - key: GEMINI_MAX_RETRIES
+        value: "2"
+      - key: AI_RATE_LIMIT_PER_MIN
+        value: "20"

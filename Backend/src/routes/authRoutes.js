@@ -2,14 +2,23 @@ import { Router } from "express";
 import crypto from "node:crypto";
 import { env } from "../config/env.js";
 import { loginSchema, authenticateStudent } from "../services/authService.js";
+import { updateSessionCsrfHash } from "../repositories/authRepository.js";
 import { requireAuth, requireCsrf, destroySession } from "../middleware/auth.js";
 import { createRateLimit } from "../middleware/rateLimit.js";
 import { AppError } from "../utils/errors.js";
-import { hashSecret, serializeCookie, serializeClearedCookie } from "../utils/cookies.js";
+import { hashSecret, parseCookies, serializeCookie, serializeClearedCookie } from "../utils/cookies.js";
 
 const router = Router();
 const registrationLimit = createRateLimit({ windowMs: 15 * 60 * 1000, limit: 5 });
 const loginLimit = createRateLimit({ windowMs: 15 * 60 * 1000, limit: 10 });
+
+function getCookieAttributes(maxAge) {
+  return {
+    maxAge,
+    secure: env.COOKIE_SECURE,
+    sameSite: env.COOKIE_SAME_SITE,
+  };
+}
 
 router.post("/register", registrationLimit, requireCsrf, (req, res) => {
   return res.status(404).json({
@@ -28,17 +37,10 @@ router.post("/login", loginLimit, requireCsrf, async (req, res, next) => {
     if (!parsed.success) throw new AppError("Email or password is incorrect.", 400, "INVALID_CREDENTIALS");
     const result = await authenticateStudent(parsed.data);
     await destroySession(req);
+    const ttlSeconds = env.SESSION_TTL_HOURS * 60 * 60;
     res.setHeader("Set-Cookie", [
-      serializeCookie(env.SESSION_COOKIE_NAME, result.sessionId, {
-        maxAge: env.SESSION_TTL_HOURS * 60 * 60,
-        secure: env.NODE_ENV === "production",
-        sameSite: "Lax",
-      }),
-      serializeCookie(env.CSRF_COOKIE_NAME, result.csrfToken, {
-        maxAge: env.SESSION_TTL_HOURS * 60 * 60,
-        secure: env.NODE_ENV === "production",
-        sameSite: "Lax",
-      }),
+      serializeCookie(env.SESSION_COOKIE_NAME, result.sessionId, getCookieAttributes(ttlSeconds)),
+      serializeCookie(env.CSRF_COOKIE_NAME, result.csrfToken, getCookieAttributes(ttlSeconds)),
     ]);
     res.json({
       success: true,
@@ -55,9 +57,10 @@ router.post("/login", loginLimit, requireCsrf, async (req, res, next) => {
 router.post("/logout", requireAuth, requireCsrf, async (req, res, next) => {
   try {
     await destroySession(req);
+    const clearAttrs = { secure: env.COOKIE_SECURE, sameSite: env.COOKIE_SAME_SITE };
     res.setHeader("Set-Cookie", [
-      serializeClearedCookie(env.SESSION_COOKIE_NAME, { secure: env.NODE_ENV === "production", sameSite: "Lax" }),
-      serializeClearedCookie(env.CSRF_COOKIE_NAME, { secure: env.NODE_ENV === "production", sameSite: "Lax" }),
+      serializeClearedCookie(env.SESSION_COOKIE_NAME, clearAttrs),
+      serializeClearedCookie(env.CSRF_COOKIE_NAME, clearAttrs),
     ]);
     res.json({ success: true, data: { signedOut: true } });
   } catch (error) {
@@ -79,19 +82,30 @@ router.get("/me", requireAuth, (req, res) => {
   });
 });
 
-router.get("/csrf", (req, res) => {
-  const cookies = req.headers.cookie ? Object.fromEntries(req.headers.cookie.split(";").map((item) => {
-    const index = item.indexOf("=");
-    return [item.slice(0, index).trim(), decodeURIComponent(item.slice(index + 1).trim())];
-  })) : {};
-  const existing = cookies[env.CSRF_COOKIE_NAME] || null;
-  const token = existing || crypto.randomBytes(32).toString("base64url");
-  res.setHeader("Set-Cookie", serializeCookie(env.CSRF_COOKIE_NAME, token, {
-    maxAge: 15 * 60,
-    secure: env.NODE_ENV === "production",
-    sameSite: "Lax",
-  }));
-  res.json({ success: true, data: { csrfToken: token } });
+router.get("/csrf", async (req, res, next) => {
+  try {
+    const cookies = parseCookies(req.headers.cookie || "");
+    const existing = cookies[env.CSRF_COOKIE_NAME] || null;
+
+    if (req.user && req.session) {
+      const ttlSeconds = env.SESSION_TTL_HOURS * 60 * 60;
+      const matchesSession = existing && hashSecret(existing) === req.session.csrf_token_hash;
+      const token = matchesSession ? existing : crypto.randomBytes(32).toString("base64url");
+
+      if (!matchesSession) {
+        await updateSessionCsrfHash(req.session.id, hashSecret(token));
+      }
+
+      res.setHeader("Set-Cookie", serializeCookie(env.CSRF_COOKIE_NAME, token, getCookieAttributes(ttlSeconds)));
+      return res.json({ success: true, data: { csrfToken: token } });
+    }
+
+    const token = existing || crypto.randomBytes(32).toString("base64url");
+    res.setHeader("Set-Cookie", serializeCookie(env.CSRF_COOKIE_NAME, token, getCookieAttributes(15 * 60)));
+    return res.json({ success: true, data: { csrfToken: token } });
+  } catch (error) {
+    return next(error);
+  }
 });
 
 export default router;

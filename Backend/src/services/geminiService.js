@@ -78,9 +78,18 @@ export function wrapUntrustedInput(label, text) {
   return `<${safeLabel}>\n${sanitized}\n</${safeLabel}>`;
 }
 
+export function isCapacityError(error) {
+  const status = Number(error?.status || error?.statusCode || error?.code);
+  if (status === 503) return true;
+  if (String(error?.status || "").toUpperCase() === "UNAVAILABLE") return true;
+  const msg = String(error?.message || "").toLowerCase();
+  return msg.includes("high demand") || msg.includes("overloaded") || msg.includes("temporarily unavailable");
+}
+
 function isTransientError(error) {
   const status = error?.status || error?.statusCode || error?.code;
   if (TRANSIENT_STATUS_CODES.has(Number(status))) return true;
+  if (isCapacityError(error)) return true;
   if (error?.name === "AbortError") return true;
   const msg = String(error?.message || "").toLowerCase();
   return msg.includes("timeout") || msg.includes("network") || msg.includes("econnreset") || msg.includes("fetch failed");
@@ -170,22 +179,31 @@ async function callGeminiWithRetry({
     }
   }
 
+  const capacityHit = isCapacityError(lastError);
   const statusCode = lastError?.name === "AbortError"
     ? 504
     : lastError?.status === 429
       ? 429
-      : 502;
+      : capacityHit
+        ? 503
+        : 502;
   const errorCode = lastError?.name === "AbortError"
     ? "AI_TIMEOUT"
     : lastError?.status === 429
       ? "AI_RATE_LIMITED"
-      : "AI_PROVIDER_ERROR";
+      : capacityHit
+        ? "AI_CAPACITY_UNAVAILABLE"
+        : "AI_PROVIDER_ERROR";
 
   await logAiUsage({
     feature,
     model,
     studentProfileId,
-    status: errorCode === "AI_RATE_LIMITED" ? "RATE_LIMITED" : "ERROR",
+    status: errorCode === "AI_RATE_LIMITED"
+      ? "RATE_LIMITED"
+      : capacityHit
+        ? "UNAVAILABLE"
+        : "ERROR",
     durationMs: Date.now() - startedAt,
     errorCode,
     requestId,
@@ -196,7 +214,9 @@ async function callGeminiWithRetry({
       ? "The AI service timed out. Please try again."
       : statusCode === 429
         ? "The AI service is temporarily busy. Please wait a moment and try again."
-        : "The AI service could not complete this request. Please try again.",
+        : capacityHit
+          ? "The AI model is temporarily experiencing high demand. Please wait a moment and try again."
+          : "The AI service could not complete this request. Please try again.",
     statusCode,
     errorCode,
   );
